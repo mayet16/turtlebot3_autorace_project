@@ -45,6 +45,12 @@ ssh ubuntu@<robot_ip>
 export ROS_DOMAIN_ID=<id>
 ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=800 -p height:=600
 ```
+**Tried 2 Nov afternoon, not used: keep 800x600.** 400x300 cut the delay to 0.04 s, but it is
+not the same view (mount_check: pitch +0.019 / z 0.129 instead of -0.070 / 0.106, so another
+sensor area), and the yellow line in the bright bends came out washed out (S median 67 < 100):
+the robot lost the line in the bends and drove at the wall. Values in `real.yaml` comments.
+Old note, for reference:
+
 **Lower resolution (professor, 2 Nov: allowed) to cut the camera delay** (0.45-0.6 s at 800x600):
 start the camera at 400x300 (same 4:3 view, a quarter of the data):
 ```bash
@@ -116,7 +122,9 @@ At home: `ros2 bag play <folder> --loop` + detection (step 5) = tuning without t
      be straight, parallel, and on the green guides.**
 4. Repeat at 2-3 places; the pitch should agree within ~1°. Write the values in
    `src/autorace_lane/config/real.yaml` (`mount_x`, `mount_z`, `mount_pitch`), and the lane width
-   in `config/lane.yaml` (`lane_width`) if it is not 0.22.
+   in the `lane_detector:` part of `real.yaml` (`lane_width`) and in `REAL_FOLLOWER` in
+   `launch/lane_following.launch.py`. Do not change `config/lane.yaml` / `control.yaml`: they
+   are the sim values; `real.yaml` and `REAL_FOLLOWER` are loaded after them and win.
 
 Tested in the sim (true pitch 0 / 0.20 / 0.35 rad): error ≤ 0.02 rad on a straight, height
 ± 1 mm; a bend within 0.5 m ahead adds ~1°.
@@ -138,7 +146,8 @@ Check while pushing the robot by hand along the track:
   Then check that no reflection / wall edge appears as a white line. Other parameters:
   `yellow_s_min` (yellow too dim: 60), `white_s_max` (white looks coloured: 80, or
   `white_balance true` for a colour cast), `max_line_width` (white lines wider than 4.5 cm).
-- Values that work: write them in `config/lane.yaml`.
+- Values that work: write them in the `lane_detector:` part of `config/real.yaml` (not in
+  `lane.yaml`, which is the sim's).
 
 ## 6. Drive
 
@@ -178,7 +187,7 @@ colour parameters, speeds tried with crossings and lap times, problems, bag name
 
 | Problem | What to do |
 |---|---|
-| `image 800x600 does not match the camera model` | camera started at another size: restart it with width 800, height 600 |
+| `image WxH does not match the camera model` | the camera was started at a size that is not 4:3 (any 4:3 size, e.g. 400x300, is scaled automatically): restart it at 400x300 or 800x600 |
 | no `/camera/image_raw/compressed` | camera node on the robot stopped, or another ROS_DOMAIN_ID |
 | top view lines converge / diverge on a straight | wrong mount_pitch: step 4 again |
 | `width` always too large / small | wrong mount_z, or lane_width not set to the measured value |
