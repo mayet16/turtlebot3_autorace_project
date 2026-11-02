@@ -1,6 +1,6 @@
 # Lane seen by the camera, in the robot frame (header.frame_id = base_footprint:
-# x forward, y left, metres). Published by autorace_lane (classic, T05) and
-# autorace_lane_ml (deep learning, Part II), so the controller works with both.
+# x forward, y left, metres). Published by the lane detector (classic, Part I) and
+# later by the learned detector (Part II), so the controller works with both.
 
 std_msgs/Header header
 

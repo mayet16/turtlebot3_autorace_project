@@ -120,18 +120,7 @@ class BirdsEyeNode(Node):
             image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
         if self.camera is None:
             return
-        size = (image.shape[1], image.shape[0])
-        if size != (self.camera.width, self.camera.height) and \
-                abs(size[0] * self.camera.height - size[1] * self.camera.width) <= size[1]:
-            # same 4:3 view at another resolution (e.g. camera started at 400x300 to cut the
-            # Wi-Fi delay): scale the calibration. Check with tools/mount_check.py that the
-            # camera scales the whole view and does not crop it.
-            self.get_logger().warn(
-                f'image {size[0]}x{size[1]}, calibration {self.camera.width}x'
-                f'{self.camera.height}: calibration scaled to the image size')
-            self.camera = self.camera.scaled(*size)
-            self.birdseye = None
-        if size != (self.camera.width, self.camera.height):
+        if (image.shape[1], image.shape[0]) != (self.camera.width, self.camera.height):
             self.get_logger().error(
                 f'image {image.shape[1]}x{image.shape[0]} does not match the camera model '
                 f'{self.camera.width}x{self.camera.height}', throttle_duration_sec=5.0)

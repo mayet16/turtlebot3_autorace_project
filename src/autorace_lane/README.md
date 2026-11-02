@@ -111,28 +111,14 @@ than `max_clock_skew` (0.5 s): robot and lab PC clocks not synchronised.
 
 ## T06: lane following (`lane_follower` node)
 ```bash
-ros2 launch autorace_sim autorace_sim.launch.py camera:=pi_cam_rect missions:=none    # tab 1
+ros2 launch autorace_sim autorace_sim.launch.py camera:=pi_cam_rect                   # tab 1
 ros2 launch autorace_lane lane_following.launch.py                                    # tab 2
 ros2 param set /lane_follower enabled false        # stop (true: resume)
 ros2 param set /lane_follower v_max 0.15           # faster
 ros2 launch autorace_lane lane_following.launch.py v_max:=0.22 a_lat:=0.20   # fast mode
 ```
-`missions:=none` removes every mission object (signs, traffic light, bar, barriers, tunnel,
-parked robot), so only the lane is left (see `autorace_sim` → Missions). The lane follower alone
-does not handle the missions: in the full world it runs the red light and drives into the
-closed bar (T08.0 baseline). The painted lines end at the tunnel entrance, so there it stops
-with `lane lost`.
-
-The mission manager (`autorace_missions`, T08) commands the follower on `control/command`
-(`DriveCommand`). The modes:
-- **Follow**, with any of these options:
-  - a speed limit;
-  - a minimum speed: `min_speed` skips the confidence slow-down, e.g. to cross the stop line during a green phase;
-  - **one line only**: `line` = yellow or white, e.g. for a branch of the intersection (T08.3). The centre is that line shifted half a lane (`lane_width` 0.22 m) to the inside. The line is first oriented so that the robot is on the lane side of it (right of the yellow, left of the white), because the detector may walk a line that crosses in front of the robot from either end (`control.one_line_centre`).
-- **Stop.**
-- **Drive with the mission's own Twist** (`control/mission_cmd`).
-
-With no command for 1 s, the follower is plain lane following again.
+The world has the track only. The painted lines end at the tunnel entrance, so there the
+follower stops with `lane lost`.
 
 Method (`control.py`; parameters in `config/control.yaml`):
 - **Pure pursuit** towards a point of the centre path at the look-ahead distance

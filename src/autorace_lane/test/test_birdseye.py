@@ -86,15 +86,3 @@ def test_straight_floor_line_stays_straight(name):
         assert len(found) > 0.5 * len(rows)
         # within 2 cm of the true line everywhere
         assert np.max(np.abs(np.array(found) - col)) * view.resolution < 0.02
-
-
-def test_scaled_camera_sees_the_same_directions():
-    """400x300 from the 800x600 calibration: every direction lands on the scaled pixel."""
-    k = [380.6, 0, 426.7, 0, 380.7, 277.9, 0, 0, 1]
-    d = [-0.333, 0.141, 0.0002, -0.0009, -0.032]
-    full = Pinhole(k, d, 800, 600)
-    half = full.scaled(400, 300)
-    directions = np.array([[0.0, 0.2, 1.0], [-0.5, 0.3, 1.0], [0.6, -0.1, 1.0]])
-    expected = (full.project(directions) + 0.5) * 0.5 - 0.5
-    assert half.width == 400 and half.height == 300
-    assert np.allclose(half.project(directions), expected, atol=1e-6)

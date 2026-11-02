@@ -3,11 +3,11 @@
 #
 #   tools/lane_bench.sh <label> [lane_following.launch.py args, e.g. v_max:=0.15]
 #
-# Lanes-only world (missions:=none), lab camera model (pi_cam_rect), headless. Three parts:
+# Track world, lab camera model (pi_cam_rect), headless. Three parts:
 #   det  detection: 100 random lane poses (seed 1, offset sigma 3 cm, heading 10 deg), the
 #        detected centre path against the true centreline (lane_benchmark)
 #   B    closed loop from B (after the intersection) to the end of the lines, 180 s
-#   A    closed loop from the start line through the S-curve, 45 s (no intersection mission)
+#   A    closed loop from the start line through the S-curve, 45 s
 # Results in results/lane_bench/: <label>_* files and one line per run in history.csv.
 # Never run two simulations at once.
 LABEL=$1; shift
@@ -19,15 +19,15 @@ cd $WS && source /opt/ros/jazzy/setup.bash && source ~/turtlebot3_ws/install/set
 export ROS_DOMAIN_ID=82 GZ_PARTITION=lanebench
 
 stop_all() {
-  ps -eo pid,args | grep -E "gz sim|parameter_bridge|image_bridge|robot_state_publisher|static_transform|ros2 launch|lane_detector|lane_follower|mission_world" \
+  ps -eo pid,args | grep -E "gz sim|parameter_bridge|image_bridge|robot_state_publisher|static_transform|ros2 launch|lane_detector|lane_follower" \
     | grep -v grep | awk '{print $1}' | xargs -r kill -INT; sleep 5
-  ps -eo pid,args | grep -E "gz sim|bridge|state_pub|static_transform|lane_detector|lane_follower|mission_world" \
+  ps -eo pid,args | grep -E "gz sim|bridge|state_pub|static_transform|lane_detector|lane_follower" \
     | grep -v grep | awk '{print $1}' | xargs -r kill -9; sleep 1
 }
 
 sim() {   # sim <log> <pose args...>
   local log=$1; shift
-  ros2 launch autorace_sim autorace_sim.launch.py gui:=false camera:=pi_cam_rect missions:=none \
+  ros2 launch autorace_sim autorace_sim.launch.py gui:=false camera:=pi_cam_rect \
     "$@" > $OUT/${LABEL}_$log.log 2>&1 &
   sleep 12
 }

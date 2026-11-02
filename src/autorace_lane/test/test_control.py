@@ -81,35 +81,11 @@ def test_frames_round_trip():
     assert to_robot(to_odom(pts, pose), pose) == pytest.approx(pts)
 
 
-def test_speed_limit_and_min_speed():
+def test_speed_limit():
     p = ControlParams(v_max=0.12, accel=100, w_accel=100)
     c = LaneController(p)
     c.update_path(straight(), 0.0, now=0.0)            # confidence 0: half speed normally
     v_low, _ = c.command((0, 0, 0), 0.05, 0.05)
     assert v_low == pytest.approx(p.v_max * p.min_confidence_speed)
-    v_floor, _ = c.command((0, 0, 0), 0.05, 0.05, min_speed=0.12)
-    assert v_floor == pytest.approx(0.12)              # a mission must cross in time
     v_limit, _ = c.command((0, 0, 0), 0.05, 0.05, speed_limit=0.05)
     assert v_limit == pytest.approx(0.05 * p.min_confidence_speed)
-    curve = LaneController(p)
-    curve.update_path(arc(0.25), 1.0, now=0.0)
-    v_curve, _ = curve.command((0, 0, 0), 0.05, 0.05, min_speed=0.2)
-    assert v_curve <= 0.11                             # the curve limit still applies
-
-
-def test_one_line_centre_from_either_end():
-    from autorace_lane.control import one_line_centre, robot_side
-    yellow = straight(0.11)
-    assert robot_side(yellow) == -1 and robot_side(yellow[::-1]) == 1
-    for line in (yellow, yellow[::-1]):          # walked from either end: same centre
-        centre = one_line_centre(line, True, 0.22)
-        assert np.allclose(centre[:, 1], 0.0, atol=1e-6) and centre[-1, 0] > centre[0, 0]
-    white = straight(-0.11)
-    assert np.allclose(one_line_centre(white[::-1], False, 0.22)[:, 1], 0.0, atol=1e-6)
-    # a curve crossing in front of the robot (the yellow outer line of a right turn)
-    a = np.linspace(2.0, 0.6, 30)
-    curve = np.stack([0.15 + 0.37 * np.sin(a), -0.37 + 0.37 * np.cos(a) + 0.37], 1)
-    for line in (curve, curve[::-1]):
-        centre = one_line_centre(line, True, 0.22)
-        r = np.linalg.norm(centre - (0.15, 0.0), axis=1)
-        assert np.allclose(r, 0.37 - 0.11, atol=0.01)   # inside the curve, towards the robot

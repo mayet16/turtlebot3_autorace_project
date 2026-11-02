@@ -25,7 +25,6 @@ Path memory
 """
 from dataclasses import dataclass
 
-from autorace_lane.detection import offset_path, resample, robot_side  # noqa: F401
 import numpy as np
 
 
@@ -130,12 +129,10 @@ class LaneController:
                 path_odom = np.concatenate([near, path_odom])
         self.memory, self.memory_time, self.confidence = path_odom, now, confidence
 
-    def command(self, robot_pose, now, dt, blocked=False, speed_limit=None, min_speed=0.0):
+    def command(self, robot_pose, now, dt, blocked=False, speed_limit=None):
         """Compute the velocity (v, w) for the robot at robot_pose = (x, y, yaw) in odom.
 
-        speed_limit (m/s) lowers v_max for a while, e.g. when a mission asks to slow down.
-        min_speed (m/s) skips the confidence slow-down up to that speed (a mission must cross
-        a place in time); the curve and turn-rate limits still apply.
+        speed_limit (m/s) lowers v_max for a while (objects near ahead).
         """
         v_max = self.p.v_max if speed_limit is None else min(self.p.v_max, speed_limit)
         v_wanted, w_wanted = 0.0, 0.0
@@ -153,10 +150,8 @@ class LaneController:
                 v_wanted = min(v_max,
                                np.sqrt(self.p.a_lat / max(kappa_path, 1e-6)),
                                self.p.w_max / max(abs(kappa), 1e-6))
-                v_curve = v_wanted
                 c = self.p.min_confidence_speed
                 v_wanted *= c + (1 - c) * self.confidence
-                v_wanted = max(v_wanted, min(min_speed, v_curve))
                 fresh = age < self.p.fresh_age
                 if not fresh:
                     v_wanted *= self.p.memory_speed
@@ -175,20 +170,6 @@ class LaneController:
         self.v = float(rate_limit(self.v, v_wanted, self.p.accel, dt))
         self.w = float(rate_limit(self.w, w_wanted, self.p.w_accel, dt))
         return self.v, self.w
-
-
-def one_line_centre(line, yellow, lane_width, step=0.02):
-    """Lane centre from one line only (robot frame): the line shifted half a lane inwards.
-
-    Yellow is the left border, white the right one. The line is first oriented in the travel
-    direction: the robot is in the lane, so to the right of the yellow line and to the left
-    of the white one (a line crossing in front of the robot in a curve can be walked by the
-    detector from either end).
-    """
-    if robot_side(line) != (-1 if yellow else 1):
-        line = line[::-1]
-    half = lane_width / 2
-    return resample(offset_path(line, -half if yellow else half), step)
 
 
 def to_odom(points, pose):

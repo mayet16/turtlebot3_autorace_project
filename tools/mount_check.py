@@ -49,10 +49,9 @@ def load_camera(path, width, height):
         c = yaml.safe_load(f)
     camera = Pinhole(c['camera_matrix']['data'], c['distortion_coefficients']['data'],
                      c['image_width'], c['image_height'])
-    if (width, height) != (camera.width, camera.height):   # same view, other resolution
-        print(f'image {width}x{height}, calibration {camera.width}x{camera.height}: '
-              'calibration scaled (same tilt and lane width as at 800x600 = no crop)')
-        camera = camera.scaled(width, height)
+    if (width, height) != (camera.width, camera.height):
+        sys.exit(f'image {width}x{height} does not match the calibration '
+                 f'{camera.width}x{camera.height}: start the camera at that size')
     return camera
 
 

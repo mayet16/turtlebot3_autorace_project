@@ -1,8 +1,7 @@
 # Real robot lab guide: lane following (T10/T11)
 
 Goal of the lab days: lane following on the real TurtleBot3 Burger in the arena, then the demo
-video for the presentation. Lane following only: the missions stay off on the robot
-(`config/missions_real.yaml` = none).
+video for the presentation.
 
 Commands marked **[robot]** run on the TurtleBot3 (Raspberry Pi, `ssh`), **[lab PC]** on the lab
 computer (Ubuntu 22.04, ROS 2 Humble). Robot start-up and camera commands are the same as in
@@ -45,26 +44,12 @@ ssh ubuntu@<robot_ip>
 export ROS_DOMAIN_ID=<id>
 ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=800 -p height:=600
 ```
-**Tried 2 Nov afternoon, not used: keep 800x600.** 400x300 cut the delay to 0.04 s, but it is
-not the same view (mount_check: pitch +0.019 / z 0.129 instead of -0.070 / 0.106, so another
-sensor area), and the yellow line in the bright bends came out washed out (S median 67 < 100):
-the robot lost the line in the bends and drove at the wall. Values in `real.yaml` comments.
-Old note, for reference:
-
-**Lower resolution (professor, 2 Nov: allowed) to cut the camera delay** (0.45-0.6 s at 800x600):
-start the camera at 400x300 (same 4:3 view, a quarter of the data):
-```bash
-ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=400 -p height:=300
-```
-Our detector scales the 800x600 calibration to the image size by itself (log: `calibration
-scaled to the image size`). Two checks before driving:
-1. Delay: `ros2 topic delay /camera/image_raw/compressed` (was 0.45-0.6 s) vs `/odom` (0.07 s).
-2. No crop: robot on the straight, `python3 tools/mount_check.py --grab /camera/image_raw/compressed
-   --lane-width 0.28 --out ~/mount400`. It must give about the same pitch (-0.07) and height
-   (0.106) as at 800x600. If not, the camera crops the sensor at 400x300: try 640x480, or
-   recalibrate with the checkerboard at the new size.
-If the delay drops below ~0.25 s, `fresh_age` / `memory_time` can stay as they are (they only
-accept older images, they do not slow anything down).
+**Keep 800x600.** 400x300 was tried on 2 Nov afternoon and not used: it cut the delay to
+0.04 s, but it is not the same view (mount_check: pitch +0.019 / z 0.129 instead of
+-0.070 / 0.106, so another sensor area), and the yellow line in the bright bends came out washed
+out (S median 67 < 100): the robot lost the line in the bends and drove at the wall
+(`2026-11-02.md` section 6). The calibration-scaling code was removed again: the detector only
+accepts the 800x600 image.
 
 ## 2. Get the code, build, check the connection [lab PC]
 
@@ -82,7 +67,7 @@ cd ~/autorace_ws && source /opt/ros/humble/setup.bash
 ```
 Build (first time and after each pull), then check that the robot topics arrive:
 ```bash
-colcon build --symlink-install --packages-select autorace_interfaces autorace_sim autorace_lane autorace_missions
+colcon build --symlink-install --packages-select autorace_interfaces autorace_sim autorace_lane
 source install/setup.bash
 ros2 topic hz /camera/image_raw/compressed   # 10-30 Hz
 ros2 topic hz /scan                          # ~5 Hz
@@ -187,7 +172,7 @@ colour parameters, speeds tried with crossings and lap times, problems, bag name
 
 | Problem | What to do |
 |---|---|
-| `image WxH does not match the camera model` | the camera was started at a size that is not 4:3 (any 4:3 size, e.g. 400x300, is scaled automatically): restart it at 400x300 or 800x600 |
+| `image WxH does not match the camera model` | camera started at another size: restart it with width 800, height 600 |
 | no `/camera/image_raw/compressed` | camera node on the robot stopped, or another ROS_DOMAIN_ID |
 | top view lines converge / diverge on a straight | wrong mount_pitch: step 4 again |
 | `width` always too large / small | wrong mount_z, or lane_width not set to the measured value |

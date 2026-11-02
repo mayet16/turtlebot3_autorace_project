@@ -10,52 +10,8 @@ ros2 launch autorace_sim autorace_sim.launch.py camera:=pi_cam_rect rviz:=true
 ros2 launch autorace_sim autorace_sim.launch.py gui:=false              # headless (tests)
 ```
 Arguments: `camera`, `pitch`, `x`, `y`, `yaw` (start pose, default 0.8 −1.747 0 = start of
-the lane), `gui`, `rviz`, and the mission arguments below.
-
-## Missions (T08.0)
-```bash
-ros2 launch autorace_sim autorace_sim.launch.py                                   # all missions
-ros2 launch autorace_sim autorace_sim.launch.py missions:=none                    # lanes only
-ros2 launch autorace_sim autorace_sim.launch.py missions:=traffic_light,level_crossing
-ros2 launch autorace_sim autorace_sim.launch.py arrow:=left parking:=right light_offset:=0.0
-ros2 topic echo /mission_world/state          # light, bar, arrow, parked slot, current zone
-ros2 topic echo /mission_world/events         # what the robot did (see below)
-```
-| Argument | Values | Meaning |
-|---|---|---|
-| `missions` | `all` (default), `none`, or a comma list of `traffic_light`, `intersection`, `construction`, `parking`, `level_crossing`, `tunnel` | a switched-off mission has **no objects** in the world (the real arena does not have all of them) |
-| `arrow` | `left`, `right`, `random` (default) | arrow sign at the intersection fork |
-| `parking` | `left`, `right`, `random` (default) | slot with the parked TurtleBot3 |
-| `light_offset`, `bar_offset` | seconds, `-1` = random (default) | phase of the light / bar cycle, for repeatable tests |
-
-Gazebo Harmonic cannot run the ROBOTIS Classic plugins, so `autorace_sim/missions.py` adapts the
-world at launch and the **`mission_world`** node (started when a mission is on) does their job
-with the same timing, using the `gz service …/set_pose_vector` call:
-- traffic light: red 5 s → yellow 1 s → green 5 s. There are three light models, one per lamp
-  texture; only the lit one is above the floor.
-- level-crossing bar: down / up every 10 s, at the same poses as the ROBOTIS plugin. The bar
-  is static, so the robot cannot push it away.
-- intersection: a left or a right arrow sign (the ported `traffic_left` model had a wrong link
-  offset of 1.1 m; this is fixed).
-- parking: a static TurtleBot3 (burger meshes, collision boxes) in one slot.
-- tunnel: the three round obstacles get visuals as tall as their collisions (0.46 m instead of
-  0.25 m). The Classic ray sensor of the ROBOTIS simulation hits collisions, but Harmonic's
-  gpu_lidar sees only visuals, and its beam (0.172 m) passed over the 0.125 m high visuals.
-
-It is also the **referee**. From `/ground_truth/pose` and the robot footprint (0.147 × 0.178 m)
-against the objects' collision shapes (boxes; cylinders as 16-sided prisms),
-it publishes on `/mission_world/events` (JSON strings):
-
-| Event | When |
-|---|---|
-| `zone_enter` / `zone_exit` (+ duration) | the robot enters or leaves the area of a mission |
-| `light_passed` (colour, `violation` if red) | the robot front crosses the stop line at the traffic light |
-| `contact` (object) | the footprint touches a sign, the light, the bar, a barrier, a tunnel wall or obstacle, or the parked robot |
-| `stopped` (slot, `fully_inside`, `free_slot`) | the robot stood still for 2 s in the parking area (moved < 2 cm, turned < 0.05 rad: the simulated burger creeps ~0.5 cm/s after a stop; turning on the spot is not a stop) |
-
-`lane_monitor` (autorace_lane) records these events in its run summary, together with the closest
-distance to each object, and marks contacts and violations on the path plot. This works in sim
-only. On the lab PC (Humble), the official Classic world has the original plugins.
+the lane), `gui`, `rviz`. The world has the track only (no signs, traffic
+light, barriers or tunnel).
 
 ## Camera presets (`config/cameras.yaml`)
 | Preset | Image | Lens | Use |
@@ -76,8 +32,7 @@ only. On the lab PC (Humble), the official Classic world has the original plugin
 (`geometry_msgs/TwistStamped` on Jazzy).
 
 ## Files
-- `worlds/`, `models/`: track ported from Gazebo Classic by `scripts/port_autorace_world.py`
-  (Module 5). The models are © ROBOTIS, Apache-2.0.
+- `worlds/`, `models/`: the ROBOTIS AutoRace 2020 track ported from Gazebo Classic to Harmonic
+  (Module 5 script), mission objects removed. The models are © ROBOTIS, Apache-2.0.
 - `test/`: presets build a valid SDF, the calibration values are applied, every world model exists,
-  each mission can be switched on/off alone, the light/bar cycles, contact and parking geometry,
   and flake8 passes. Run with `colcon test --packages-select autorace_sim`.

@@ -1,54 +1,78 @@
-# TurtleBot3 AutoRace – Robotics Project (M2 VIBOT 2026)
+# TurtleBot3 AutoRace: camera-based lane following
 
-This is the final project of the Robotics Project course. A TurtleBot3 Burger drives the AutoRace
-track autonomously, using only its camera.
+Final project of the Robotics Project course (M2 VIBOT, 2026). A TurtleBot3 Burger follows the
+lane of the AutoRace track using only its camera (lidar only as a safety stop), in simulation
+and on the real robot.
 Team: Mayet Bekele Sharew, Mohamod Haroon han.
-- Part I: classic lane following.
-- Part II: a robust deep learning lane detector.
 
-What is requested: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). ROBOTIS reference pipeline: [docs/AUTORACE_REFERENCE.md](docs/AUTORACE_REFERENCE.md). Plan and status: [TASKS.md](TASKS.md).
+- **Part I:** classic lane detection (no learning) and a pure-pursuit controller.
+- **Part II:** a deep-learning lane detector trained on the class-labelled AutoRace dataset
+  (planned; it will publish the same `Lane` message, so the controller stays unchanged).
+
+## Pipeline
+```
+camera ──► bird's-eye view ──► lane detector ──► /lane ──► lane follower ──► /cmd_vel
+           (calibrated IPM)    (colour + contrast   (centre path,   (pure pursuit,
+                                masks, line fit)     confidence)     curve speed limit,
+                                                                     path memory, lidar stop)
+```
+- **Bird's-eye view:** inverse perspective mapping from the camera model (intrinsic
+  calibration + mount pose), with the lens distortion undone in the same remap.
+- **Lane detector:** adaptive colour masks (local contrast plus hue/saturation) for the yellow
+  (left) and white (right) lines, line tracing and orientation, centre path from both lines or
+  from one line shifted by half a lane.
+- **Lane follower:** pure pursuit on the centre path, stored in the odometry frame so that the
+  camera delay is compensated. Look-ahead `Ld = (L0 + k·v) / (1 + c·κ)`, speed
+  `v = min(v_max, √(a_lat/κ), ω_max/|κ|)`, so the robot slows down before a bend. Short lane
+  losses are bridged with the remembered path; it stops for anything closer than 0.20 m ahead.
 
 ## Layout
 ```
-src/                 ROS 2 packages (colcon workspace)
-  autorace_interfaces/ Lane message shared by the classic and deep learning detectors
-  autorace_sim/        AutoRace track + launch for Gazebo Harmonic (Jazzy)
-  autorace_lane/       Part I: camera model, bird's-eye view, classic lane detector, controller
-  autorace_lane_ml/    Part II: deep learning lane detector
-  autorace_missions/   optional AutoRace missions
-  autorace_bringup/    top-level launch files: sim_jazzy, sim_humble, real robot
-tools/               metrics, dataset recording / labelling scripts
-results/             benchmark outputs (not in git; summaries are copied to docs/results/)
-docs/                requirements, report notes, lab notes, figures
-media/               images (in git), videos (not in git, stored in the cloud)
-datasets/            training data (not in git)
+src/
+  autorace_interfaces/  Lane message (shared by the Part I and Part II detectors)
+  autorace_lane/        camera models, bird's-eye view, lane detector, controller, launch files
+  autorace_sim/         AutoRace 2020 track for Gazebo Harmonic (ROS 2 Jazzy), camera presets
+tools/                  mount_check.py (camera tilt/height), record_bag.sh, lane benchmark
+docs/                   report notes, real-robot guide and lab notes, figures, result summaries
+media/                  videos
+datasets/               Part II training data (not in git)
 ```
 
-## Platforms
-| Where | ROS 2 | Simulator |
-|---|---|---|
-| Laptop (development) | Jazzy | Gazebo Harmonic |
-| Lab computer | Humble | Gazebo Classic |
-| Real TB3 Burger + lab PC as the remote computer | Humble | – |
-
-Build from the symlink `~/autorace_ws`. The real path contains spaces, which break the ROS
-`setup.bash`.
+## Build
+The real path contains spaces, which break ROS `setup.bash`, so build from the symlink
+`~/autorace_ws`.
 ```bash
-cd ~/autorace_ws && colcon build --symlink-install && source install/setup.bash
+cd ~/autorace_ws
+source /opt/ros/jazzy/setup.bash          # humble on the lab PC
+colcon build --symlink-install && source install/setup.bash
 ```
 
-## Git workflow
-- `master` always works. Each task `Txx` in TASKS.md has its own branch:
-  ```bash
-  git switch master && git pull
-  git switch -c task/T03-autorace-sim
-  # ... work, small commits: "T03: add Harmonic track launch"
-  git push -u origin task/T03-autorace-sim
-  # when done: merge into master and push, close the issue, move the card to Done
-  git switch master && git merge --no-ff task/T03-autorace-sim && git push
-  ```
-- Large files (videos, datasets, bags, model weights) stay out of git. See `.gitignore`.
+## Run
+Simulation (laptop, Jazzy + Gazebo Harmonic):
+```bash
+ros2 launch autorace_sim autorace_sim.launch.py camera:=pi_cam_rect
+ros2 launch autorace_lane lane_following.launch.py                  # v_max 0.12 m/s
+ros2 launch autorace_lane lane_following.launch.py v_max:=0.22 a_lat:=0.20   # fast mode
+```
+Real robot (lab PC, Humble; robot bringup and camera at **800x600** on the robot):
+```bash
+ros2 launch autorace_lane lane_following.launch.py profile:=real drive:=false   # detection only
+ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.12
+```
+Full procedure (start-up, mount check, tuning, speed steps):
+[docs/lab_notes/REAL_ROBOT_GUIDE.md](docs/lab_notes/REAL_ROBOT_GUIDE.md).
+
+## Results
+| Setting | Result |
+|---|---|
+| Detection, sim (100 random poses) | lane found 91 %, centre path error median 2.6 cm / 7.3° |
+| Lane following, sim (11.8 m section) | 0 line crossings from 0.12 m/s (164 s) up to 0.22 m/s with a_lat 0.20 (97 s) |
+| Lighting robustness, sim | adaptive masks 91–93 % under gain 0.3–0.5, gamma, blur, shadow (fixed HSV: fails at gain 0.3) |
+| Real robot, camera calibration | lane width 0.28 m measured 28.6–28.8 cm in the bird's-eye view |
+| Real robot, 0.12 m/s | 2 laps, 92.7 s per lap (6.74 m), no weaving; slight contact with the yellow line before the tunnel (open) |
+
+Details, numbers and figure paths: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md).
 
 ## Acknowledgements
-- ROBOTIS TurtleBot3 and turtlebot3_autorace (track models, reference pipeline).
-- Other sources and tools used are listed in docs/REPORT_NOTES.md as they are used.
+ROBOTIS TurtleBot3 and turtlebot3_autorace (track models, Apache-2.0); the course's Module 5
+camera calibration and real-robot setup.

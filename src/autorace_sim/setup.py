@@ -26,9 +26,6 @@ setup(
     ] + tree('launch') + tree('config') + tree('worlds') + tree('models') + tree('rviz'),
     install_requires=['setuptools'],
     zip_safe=True,
-    entry_points={'console_scripts': [
-        'mission_world = autorace_sim.mission_world_node:main',
-    ]},
     maintainer='Mayet Bekele Sharew',
     maintainer_email='mayetbekele22@gmail.com',
     description='AutoRace 2020 track for Gazebo Harmonic with camera presets',

@@ -8,10 +8,6 @@ find_package(geometry_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/Lane.msg"
-  "msg/Sign.msg"
-  "msg/SignArray.msg"
-  "msg/DriveCommand.msg"
-  "msg/TrafficLight.msg"
   DEPENDENCIES std_msgs geometry_msgs
 )
 

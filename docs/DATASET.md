@@ -60,11 +60,7 @@ redone). Haroon's 25 validation images: not yet checked. `track` not labelled (n
 - **So the model learns** only the lane lines: segmentation of `white_line` and `yellow_line`
   under lights on / off, glare, the dark passage, two floor types, both driving directions
   (`inverse`: yellow on the right), tight curves and lines far away, with walls, people and
-  markers as distractors. Nothing in it supports the missions; they stay rule-based (Part I)
-  and are checked in simulation only.
-- **For the real arena:** the arena of these images has none of the mission objects except the
-  covered passage. Run the real robot with `missions:=none` (or only what the arena really has):
-  the sim-tuned sign detector gives many false detections on real images.
+  markers as distractors.
 - **Our folder `train/tb3_autorace_lights_off_inverse` (22 images, 000001–000031):** yellow on the
   right; lights off but bright windows; 000004 and 000006 inside / at the covered passage (dark,
   glossy floor reflections: label the lines only, not the reflections); 000027 and 000028 with an
