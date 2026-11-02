@@ -47,14 +47,13 @@ DEFAULT_CALIBRATION = os.path.join(os.path.dirname(os.path.abspath(__file__)), '
 def load_camera(path, width, height):
     with open(path) as f:
         c = yaml.safe_load(f)
-    k = np.array(c['camera_matrix']['data'], np.float64).reshape(3, 3)
-    sx, sy = width / c['image_width'], height / c['image_height']
-    if (sx, sy) != (1, 1):              # same camera at another resolution: scale K
-        print(f'image {width}x{height}, calibration {c["image_width"]}x{c["image_height"]}: '
-              'K scaled')
-        k[0] *= sx
-        k[1] *= sy
-    return Pinhole(k, c['distortion_coefficients']['data'], width, height)
+    camera = Pinhole(c['camera_matrix']['data'], c['distortion_coefficients']['data'],
+                     c['image_width'], c['image_height'])
+    if (width, height) != (camera.width, camera.height):   # same view, other resolution
+        print(f'image {width}x{height}, calibration {camera.width}x{camera.height}: '
+              'calibration scaled (same tilt and lane width as at 800x600 = no crop)')
+        camera = camera.scaled(width, height)
+    return camera
 
 
 def line_masks(image, roi):
@@ -181,6 +180,9 @@ def main():
     normal = np.array([-np.sin(np.radians(heading)), np.cos(np.radians(heading))])
     side_y, side_w = np.median(fy[oky] @ normal), np.median(fw[okw] @ normal)
     width_1m = side_y - side_w
+    if not (np.isfinite(width_1m) and width_1m > 0 and abs(heading) < 20):
+        sys.exit(f'no usable straight lane (robot {-heading:+.0f} deg against the lines found): '
+                 'place the robot on a straight part, centred, pointing along the lane')
     height = a.lane_width / width_1m
     centre = (side_y + side_w) / 2 * height        # lane centre left of the camera (m)
 

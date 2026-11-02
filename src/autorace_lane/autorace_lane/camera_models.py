@@ -25,6 +25,20 @@ class Pinhole:
     def from_camera_info(cls, msg):
         return cls(msg.k, msg.d, msg.width, msg.height)
 
+    def scaled(self, width, height):
+        """Return the same camera at another resolution of the same view (not a crop).
+
+        The distortion acts on normalised coordinates, so only K changes; pixel centres:
+        u' = (u + 0.5) * s - 0.5.
+        """
+        sx, sy = width / self.width, height / self.height
+        k = self.k.copy()
+        k[0, 0] *= sx
+        k[1, 1] *= sy
+        k[0, 2] = (k[0, 2] + 0.5) * sx - 0.5
+        k[1, 2] = (k[1, 2] + 0.5) * sy - 0.5
+        return Pinhole(k, self.d, width, height)
+
     def project(self, directions):
         """N x 3 directions -> N x 2 pixels (NaN when behind the camera)."""
         d = np.asarray(directions, dtype=np.float64)

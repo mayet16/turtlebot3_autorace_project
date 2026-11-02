@@ -45,7 +45,20 @@ ssh ubuntu@<robot_ip>
 export ROS_DOMAIN_ID=<id>
 ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=800 -p height:=600
 ```
-Keep 800x600: the calibration is for this size.
+**Lower resolution (professor, 2 Nov: allowed) to cut the camera delay** (0.45-0.6 s at 800x600):
+start the camera at 400x300 (same 4:3 view, a quarter of the data):
+```bash
+ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=400 -p height:=300
+```
+Our detector scales the 800x600 calibration to the image size by itself (log: `calibration
+scaled to the image size`). Two checks before driving:
+1. Delay: `ros2 topic delay /camera/image_raw/compressed` (was 0.45-0.6 s) vs `/odom` (0.07 s).
+2. No crop: robot on the straight, `python3 tools/mount_check.py --grab /camera/image_raw/compressed
+   --lane-width 0.28 --out ~/mount400`. It must give about the same pitch (-0.07) and height
+   (0.106) as at 800x600. If not, the camera crops the sensor at 400x300: try 640x480, or
+   recalibrate with the checkerboard at the new size.
+If the delay drops below ~0.25 s, `fresh_age` / `memory_time` can stay as they are (they only
+accept older images, they do not slow anything down).
 
 ## 2. Get the code, build, check the connection [lab PC]
 
