@@ -1,0 +1,52 @@
+"""T06: lane following = lane detection + lane follower (pure pursuit).
+
+  ros2 launch autorace_sim autorace_sim.launch.py camera:=pi_cam_rect           # first
+  ros2 launch autorace_lane lane_following.launch.py                            # sim
+  ros2 launch autorace_lane lane_following.launch.py profile:=sim_burger_cam
+  ros2 launch autorace_lane lane_following.launch.py profile:=real              # lab robot
+Options: v_max:=0.12 a_lat:=0.04 (curve speed) viewer:=false
+         drive:=false (detection only, the robot does not move)
+Stop / resume: ros2 param set /lane_follower enabled false|true
+"""
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from autorace_lane.launch_utils import profile_parameters, PROFILES
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch_ros.actions import Node
+
+SHARE = get_package_share_directory('autorace_lane')
+
+
+def nodes(context):
+    cfg = context.launch_configurations
+    sim = cfg['profile'] != 'real'
+    actions = [Node(package='autorace_lane', executable='lane_detector', output='screen',
+                    parameters=profile_parameters(cfg)
+                    + [os.path.join(SHARE, 'config', 'lane.yaml')])]
+    if cfg['drive'] == 'true':
+        actions.append(Node(
+            package='autorace_lane', executable='lane_follower', output='screen',
+            parameters=[os.path.join(SHARE, 'config', 'control.yaml'), {
+                'use_sim_time': sim,
+                'stamped': sim,                    # Jazzy sim: TwistStamped; Humble robot: Twist
+                'v_max': float(cfg['v_max'])}]
+            + ([{'a_lat': float(cfg['a_lat'])}] if cfg['a_lat'] else [])))
+    if cfg['viewer'] == 'true':
+        actions.append(Node(package='rqt_image_view', executable='rqt_image_view',
+                            arguments=['/lane/debug']))
+    return actions
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument('profile', default_value='sim_pi_cam_rect', choices=PROFILES),
+        DeclareLaunchArgument('calibration_file', default_value=''),
+        DeclareLaunchArgument('drive', default_value='true'),
+        DeclareLaunchArgument('v_max', default_value='0.12'),
+        DeclareLaunchArgument('a_lat', default_value='',
+                              description='curve lateral acceleration (default: control.yaml)'),
+        DeclareLaunchArgument('viewer', default_value='true'),
+        OpaqueFunction(function=nodes),
+    ])

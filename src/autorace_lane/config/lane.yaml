@@ -1,0 +1,12 @@
+# T05 lane detection parameters (defaults in autorace_lane/detection.py, LaneParams).
+# Tune live with: ros2 param set /lane_detector <name> <value>
+lane_detector:
+  ros__parameters:
+    mask_mode: adaptive        # adaptive (local contrast) | hsv (fixed thresholds, like ROBOTIS)
+    yellow_hue: [15, 40]
+    yellow_s_min: 80
+    yellow_contrast: 40
+    white_s_max: 60
+    white_contrast: 50
+    lane_width: 0.22
+    prefer_line: white

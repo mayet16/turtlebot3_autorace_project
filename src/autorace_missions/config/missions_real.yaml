@@ -1,0 +1,15 @@
+# Missions on the real arena (Humble lab PC). DRAFT for T10/T11.
+# TODO (lab): list the missions the arena really has, e.g. 'traffic_light,parking'.
+# TODO (T10): photos of the arena signs -> templates/real (+ templates.yaml with plate sizes).
+sign_detector:
+  ros__parameters:
+    use_sim_time: false
+    image_topic: /camera/image_raw/compressed
+    compressed: true
+    templates: sim                 # until templates/real exists
+    roi_bottom: 0.55               # TODO (T10): depends on the camera tilt
+mission_manager:
+  ros__parameters:
+    use_sim_time: false
+    missions: none                 # TODO (lab): the missions of the arena
+    trigger_distance: 0.6

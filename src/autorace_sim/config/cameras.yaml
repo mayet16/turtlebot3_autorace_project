@@ -1,0 +1,37 @@
+# Camera presets for the simulated TB3 Burger (launch argument camera:=<name>).
+# The lane pipeline (autorace_lane) reads the same file, so the camera geometry is defined once.
+#
+# Mount: camera position in base_footprint (x forward, y left, z up, metres).
+#        pitch > 0 tilts the camera down (radians).
+# Image: pinhole intrinsics fx fy cx cy (pixels) + plumb_bob distortion [k1, k2, p1, p2, k3].
+
+burger_cam:
+  # ROBOTIS Jazzy sensor, unchanged: 320x240 wide-angle lens, hfov 182 deg.
+  # Its published camera_info is a pinhole model and does not describe this lens.
+  type: stock
+  width: 320
+  height: 240
+  rate: 30
+  x: 0.076
+  y: 0.0
+  z: 0.093
+  pitch: 0.0
+  lens: {type: wideangle, hfov: 3.183, c1: 1.05, c2: 4.0, f: 1.0, fun: tan}
+
+pi_cam_rect:
+  # The lab TB3 camera AFTER rectification (the real pipeline undistorts first, like the
+  # ROBOTIS /camera/image_rect). Projection matrix P of the Module 5 calibration
+  # (800x600, RMS 0.184 px) scaled by 0.5 to 400x300: same field of view as the real images.
+  # No distortion here: Gazebo Harmonic does not render <distortion> (checked 24 Oct 2026).
+  type: pinhole
+  width: 400
+  height: 300
+  rate: 30
+  fx: 190.057
+  fy: 190.019
+  cx: 213.078
+  cy: 138.703
+  x: 0.076
+  y: 0.0
+  z: 0.093
+  pitch: 0.0       # TODO T10: measure the tilt of the camera on the lab robot

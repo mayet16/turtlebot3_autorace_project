@@ -1,0 +1,22 @@
+# colcon
+build/
+install/
+log/
+__pycache__/
+*.pyc
+
+# large data: keep in cloud storage, not in git
+datasets/*
+!datasets/README.md
+media/videos/*
+!media/videos/.gitkeep
+*.mp4
+*.mkv
+*.db3
+*.mcap
+*.pt
+*.pth
+*.onnx
+
+# benchmark outputs (summaries are copied to docs/)
+results/

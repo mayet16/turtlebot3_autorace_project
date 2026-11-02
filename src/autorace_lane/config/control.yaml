@@ -1,0 +1,13 @@
+# T06 lane follower parameters (defaults in autorace_lane/control.py, ControlParams).
+# Tune live with: ros2 param set /lane_follower <name> <value>
+lane_follower:
+  ros__parameters:
+    rate: 20.0
+    w_max: 1.8
+    a_lat: 0.04
+    lookahead: 0.28
+    lookahead_gain: 0.6
+    preview: 0.45
+    memory_time: 0.8
+    obstacle_stop: true
+    stop_distance: 0.20

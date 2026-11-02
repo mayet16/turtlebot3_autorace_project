@@ -1,0 +1,9 @@
+# Laptop sim, ROBOTIS wide-angle camera: ros2 launch autorace_sim autorace_sim.launch.py
+/**:  # birdseye and lane_detector
+  ros__parameters:
+    use_sim_time: true
+    image_topic: /camera/image_raw
+    camera_model: preset            # its camera_info is a pinhole model: wrong for this lens
+    preset_name: burger_cam         # preset_file is set by the launch file
+    pose_source: tf
+    camera_frame: camera_rgb_optical_frame   # its images carry a gz frame name, not in TF

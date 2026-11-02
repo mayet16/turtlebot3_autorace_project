@@ -1,0 +1,8 @@
+# Laptop sim, lab camera after rectification:
+#   ros2 launch autorace_sim autorace_sim.launch.py camera:=pi_cam_rect
+/**:  # birdseye and lane_detector
+  ros__parameters:
+    use_sim_time: true
+    image_topic: /camera/image_raw
+    camera_model: camera_info
+    pose_source: tf

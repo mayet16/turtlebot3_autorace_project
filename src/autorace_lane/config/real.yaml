@@ -1,0 +1,13 @@
+# Real TB3 (lab). DRAFT for T10: check the topic and measure the camera mount on the robot.
+# Raw (distorted) images are fine: the map undistorts and warps in one step.
+/**:  # birdseye and lane_detector
+  ros__parameters:
+    use_sim_time: false
+    image_topic: /camera/image_raw/compressed
+    compressed: true
+    camera_model: file              # calibration_file is set by the launch file (800x600)
+    pose_source: params
+    mount_x: 0.076                  # TODO T10: measure (m ahead of the wheel axle)
+    mount_y: 0.0
+    mount_z: 0.093                  # TODO T10: measure (m above the floor, lens centre)
+    mount_pitch: 0.0                # TODO T10: measure (rad, > 0 = looking down)
