@@ -8,5 +8,5 @@ lane_detector:
     yellow_contrast: 40
     white_s_max: 60
     white_contrast: 50
-    lane_width: 0.22
+    lane_width: 0.22           # sim; real robot: config/real.yaml
     prefer_line: white

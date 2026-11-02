@@ -8,6 +8,6 @@ lane_follower:
     lookahead: 0.28
     lookahead_gain: 0.6
     preview: 0.45
-    memory_time: 0.8
+    memory_time: 0.8           # real robot: 1.5 (lane_following.launch.py, REAL_FOLLOWER)
     obstacle_stop: true
     stop_distance: 0.20

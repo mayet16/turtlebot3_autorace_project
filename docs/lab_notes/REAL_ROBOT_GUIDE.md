@@ -14,10 +14,14 @@ Module 5 (`Module 5 perception-exercise-solution/perception_ws/LAB_REAL_ROBOT.md
 |---|---|---|
 | Camera | `camera_ros`, 800x600, wide lens (~93°), strong barrel distortion | Module 5 lab |
 | Calibration | fx = fy = 380.6 px, k1 = -0.33, RMS 0.184 px; `config/calibration/tb3_camera_800x600.yaml` | Module 5 lab |
-| Camera tilt and height | **about horizontal (pitch ≈ -0.05 rad) and ≈ 0.10 m high**, if the lane is 0.22 m wide; from the professor's dataset images (`bag_lights_on/000005`), probably another robot: measure ours (step 4) | `tools/mount_check.py`, 28 Oct |
+| Lane width (arena) | **0.28 m** (sim 0.22) | tape, 2 Nov |
+| Camera tilt and height | **pitch -0.070 rad, mount_z 0.106 m** (ruler said 0.13 m; 0.106 makes the lane come out 0.28 m) | mount_check + live sweep, 2 Nov (`2026-11-02.md`) |
 | Our sim camera | horizontal, 0.093 m high: very close to the real one | `autorace_sim/config/cameras.yaml` |
 | Real line colours | yellow H 23-31, S 95-238, V 43-179; white S 7-39; floor V ≈ 27 (lights off) | our 22 labelled images |
 | Real line contrast | **weaker than in the sim**: with the sim thresholds (contrast 40/50) the masks keep only 20-30 % of the real line pixels; contrast 20 doubles yellow at 94 % precision | 22 labelled images, 28 Oct (approximate: mount of that folder unknown) |
+| Thresholds in use | yellow/white contrast 20/30, yellow_s_min 100 (80 took the beige track edge) | 2 Nov |
+| Camera delay | **images arrive 0.45-0.6 s after their stamp** (odom/scan 0.07 s); the follower trusts the stamps for `profile:=real` (`fresh_age 0.9`, `memory_time 1.5`, `max_clock_skew 1.5`) | 2 Nov |
+| Best so far | v_max 0.12 / a_lat 0.04: lap 92.7 s; slight contact with the yellow line before the tunnel | 2 Nov |
 | Risk | window reflections on the glossy floor are bright and grey like white lines | dataset images |
 
 ## 0. Plan: everything runs on the lab PC
@@ -168,6 +172,7 @@ colour parameters, speeds tried with crossings and lap times, problems, bag name
 | lines in pieces, `yellow only` / `none` often | lower `yellow_contrast` / `white_contrast` (step 5) |
 | white line on reflections | raise `white_contrast` back, or `max_line_width` smaller |
 | clock warning in the follower | harmless (arrival time used); sync the clocks if possible |
+| state flips `following` / `memory`, robot slow | camera delay: compare `ros2 topic delay /camera/image_raw/compressed` with `ros2 topic delay /odom`; `fresh_age` must be above the camera delay (real profile: 0.9 s) |
 | robot does not move, follower prints `state: obstacle (...)` | something < 0.20 m ahead on the lidar |
 | robot does not move, `state: waiting for odom` | robot bringup not running (no TF odom → base_footprint) |
 | robot weaves | lower v_max, larger lookahead |

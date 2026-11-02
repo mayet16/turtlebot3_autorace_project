@@ -55,8 +55,8 @@ mission that the arena does not have (answer to T02) costs nothing on the real r
 ## Phase 3 – Real robot in the arena (Part I)
 | ID | Task | Done when | Status |
 |---|---|---|---|
-| T10 | Real bringup: Pi camera compressed stream → lab PC, calibration (intrinsics exist from Module 5), measure the IPM points on the arena (prepared 28 Oct: `tools/mount_check.py`, `tools/record_bag.sh`, clock guard, guide `docs/lab_notes/REAL_ROBOT_GUIDE.md`) | correct bird's-eye view of the arena | ◐ |
-| T11 | Tune the colour thresholds and the controller on the arena; record videos and rosbags | 3 clean laps in a row, on video | ☐ |
+| T10 | Real bringup: Pi camera compressed stream → lab PC, calibration (intrinsics exist from Module 5), measure the IPM points on the arena (prepared 28 Oct: `tools/mount_check.py`, `tools/record_bag.sh`, clock guard, guide `docs/lab_notes/REAL_ROBOT_GUIDE.md`) | correct bird's-eye view of the arena (done 2 Nov: lane width 0.28 m, z 0.106 m, pitch -0.070 rad, width on the straight 28.6-28.8 cm; `docs/lab_notes/2026-11-02.md`) | ☑ |
+| T11 | Tune the colour thresholds and the controller on the arena; record videos and rosbags | 3 clean laps in a row, on video (2 Nov: 2 laps at v_max 0.12, lap 92.7 s, slight contact with the yellow line before the tunnel; camera delay ~0.5 s handled in the follower) | ◐ |
 
 ## Phase 4 – Part II: robust lane detector
 | ID | Task | Done when | Status |

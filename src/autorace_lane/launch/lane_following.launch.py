@@ -17,14 +17,19 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch_ros.actions import Node
 
 SHARE = get_package_share_directory('autorace_lane')
+# Real robot (2 Nov): the camera stream arrives ~0.6 s (0.5-0.8) after its stamp, while /odom
+# and /scan arrive in 0.07 s, so it is delay, not clock skew. Trust the stamps (odometry moves
+# old paths to where the robot is now) and accept old images as fresh.
+REAL_FOLLOWER = {'max_clock_skew': 1.5, 'fresh_age': 0.9, 'memory_time': 1.5,
+                 'lane_width': 0.28}  # measured 2 Nov, same as config/real.yaml
 
 
 def nodes(context):
     cfg = context.launch_configurations
     sim = cfg['profile'] != 'real'
     actions = [Node(package='autorace_lane', executable='lane_detector', output='screen',
-                    parameters=profile_parameters(cfg)
-                    + [os.path.join(SHARE, 'config', 'lane.yaml')])]
+                    parameters=[os.path.join(SHARE, 'config', 'lane.yaml')]
+                    + profile_parameters(cfg))]  # profile last: real.yaml wins
     if cfg['drive'] == 'true':
         actions.append(Node(
             package='autorace_lane', executable='lane_follower', output='screen',
@@ -32,6 +37,7 @@ def nodes(context):
                 'use_sim_time': sim,
                 'stamped': sim,                    # Jazzy sim: TwistStamped; Humble robot: Twist
                 'v_max': float(cfg['v_max'])}]
+            + ([] if sim else [REAL_FOLLOWER])
             + ([{'a_lat': float(cfg['a_lat'])}] if cfg['a_lat'] else [])))
     if cfg['viewer'] == 'true':
         actions.append(Node(package='rqt_image_view', executable='rqt_image_view',

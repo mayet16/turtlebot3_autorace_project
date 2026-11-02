@@ -45,6 +45,7 @@ class ControlParams:
     min_path: float = 0.10         # m, shorter paths are not followed
     memory_time: float = 0.8       # s, drive on the remembered path when the lane is lost
     memory_speed: float = 0.5      # speed factor on the remembered path
+    fresh_age: float = 0.25        # s, paths from images younger than this count as fresh
     min_confidence_speed: float = 0.5   # speed factor at confidence 0
 
 
@@ -156,7 +157,7 @@ class LaneController:
                 c = self.p.min_confidence_speed
                 v_wanted *= c + (1 - c) * self.confidence
                 v_wanted = max(v_wanted, min(min_speed, v_curve))
-                fresh = age < 0.25
+                fresh = age < self.p.fresh_age
                 if not fresh:
                     v_wanted *= self.p.memory_speed
                 w_wanted = float(np.clip(v_wanted * kappa, -self.p.w_max, self.p.w_max))

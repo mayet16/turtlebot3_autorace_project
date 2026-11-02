@@ -20,7 +20,7 @@ SHARE = get_package_share_directory('autorace_lane')
 
 def nodes(context):
     cfg = context.launch_configurations
-    params = profile_parameters(cfg) + [os.path.join(SHARE, 'config', 'lane.yaml')]
+    params = [os.path.join(SHARE, 'config', 'lane.yaml')] + profile_parameters(cfg)  # real.yaml wins
     actions = [Node(package='autorace_lane', executable='lane_detector', output='screen',
                     parameters=params)]
     if cfg['viewer'] == 'true':
