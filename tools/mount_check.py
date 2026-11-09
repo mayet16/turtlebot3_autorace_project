@@ -16,7 +16,7 @@ measured lane width (line centre to line centre, tape measure) gives the height:
   mount_z = lane_width / (line distance computed for a camera 1 m high)
 
 Options:
-  --calibration FILE   camera calibration yaml (default: the lab 800x600 calibration)
+  --calibration FILE   camera calibration yaml (default: the lab 640x480 calibration)
   --lane-width M       measured lane width, line centre to line centre (default 0.22)
   --mount-x M          camera ahead of the wheel axle (default 0.076, measure it)
   --mount-z M          measured camera height: compared with the estimate (optional)
@@ -41,7 +41,7 @@ from autorace_lane.camera_models import Pinhole  # noqa: E402
 
 DEFAULT_CALIBRATION = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src',
                                    'autorace_lane', 'config', 'calibration',
-                                   'tb3_camera_800x600.yaml')
+                                   'tb3_camera_640x480.yaml')
 
 
 def load_camera(path, width, height):

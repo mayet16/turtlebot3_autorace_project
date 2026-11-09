@@ -1,0 +1,60 @@
+# Lab camera at 640x480 (9 Nov 2026): the 800x600 calibration (tb3_camera_800x600.yaml) scaled by 0.8:
+# fx, fy x 0.8, c' = (c + 0.5) * 0.8 - 0.5, distortion unchanged (normalised coordinates).
+# Valid because 640x480 uses the full sensor like 800x600 (camera_ros ScalerCrop [16, 0, 2560, 1920]);
+# mount_check at 640x480 with this file: pitch -0.018 / z 0.125 (800x600 the same day: -0.024 / 0.122).
+# (400x300 on 2 Nov was another sensor area: scaling did not fit there.)
+image_width: 640
+image_height: 480
+camera_name: tb3_camera
+camera_matrix:
+  rows: 3
+  cols: 3
+  data:
+  - 304.47177438672594
+  - 0.0
+  - 341.25112633581637
+  - 0.0
+  - 304.53744931112885
+  - 222.1950643806155
+  - 0.0
+  - 0.0
+  - 1.0
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data:
+  - -0.3328550472496738
+  - 0.14050692436447706
+  - 0.0001694849436382751
+  - -0.0008576257585658204
+  - -0.03198098430253873
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data:
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+projection_matrix:
+  rows: 3
+  cols: 4
+  data:
+  - 304.09116210937503
+  - 0.0
+  - 340.82441640275067
+  - 0.0
+  - 0.0
+  - 304.02988281250003
+  - 221.82456849534066
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0

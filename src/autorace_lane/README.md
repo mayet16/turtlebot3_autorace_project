@@ -23,7 +23,7 @@ How it works:
 |---|---|---|
 | `sim_pi_cam_rect` | pinhole from `/camera/camera_info` | TF |
 | `sim_burger_cam` | Gazebo wide-angle lens from the autorace_sim preset (its camera_info is wrong) | TF |
-| `real` (draft, finished in T10) | pinhole + distortion from `config/calibration/tb3_camera_800x600.yaml` (raw images are fine: undistortion is part of the map) | parameters `mount_*`, can be changed live: `ros2 param set /birdseye mount_pitch 0.35` |
+| `real` (draft, finished in T10) | pinhole + distortion from `config/calibration/tb3_camera_640x480.yaml` (800x600 calibration ×0.8; `calibration_file:=` for 800x600 bags) (raw images are fine: undistortion is part of the map) | parameters `mount_*`, can be changed live: `ros2 param set /birdseye mount_pitch 0.35` |
 
 Compared with ROBOTIS, whose extrinsic calibration is a homography tuned by hand in rqt, our
 map comes from geometry. It is exact for any lens and gives pixels in metres. The lane width

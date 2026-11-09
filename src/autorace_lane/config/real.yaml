@@ -5,13 +5,15 @@
     use_sim_time: false
     image_topic: /camera/image_raw/compressed
     compressed: true
-    camera_model: file              # calibration_file is set by the launch file (800x600)
+    camera_model: file              # calibration_file is set by the launch file (640x480 since 9 Nov)
     pose_source: params
     mount_x: 0.076                  # TODO T10: measure (m ahead of the wheel axle)
     mount_y: 0.0
-    mount_z: 0.106                  # camera 800x600, 2 Nov: from lane width 0.28 (ruler said 0.13)
+    mount_z: 0.106                  # 2 Nov (800x600): from lane width 0.28 (ruler said 0.13); same
+                                    # view at 640x480 (9 Nov), so kept
                                     # (camera 400x300 would need 0.129: tried, not used)
-    mount_pitch: -0.070             # camera 800x600, 2 Nov: live sweep on a straight
+    mount_pitch: -0.070             # 2 Nov (800x600): live sweep on a straight; kept at 640x480
+                                    # (9 Nov: mount_check -0.024 / 0.122 drove worse)
                                     # (camera 400x300 would need +0.019: tried, not used)
 
 lane_detector:  # real arena (2 Nov); loaded after lane.yaml, so these win

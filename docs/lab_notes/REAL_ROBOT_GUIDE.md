@@ -11,17 +11,56 @@ Module 5 (`Module 5 perception-exercise-solution/perception_ws/LAB_REAL_ROBOT.md
 
 | What | Value | Source |
 |---|---|---|
-| Camera | `camera_ros`, 800x600, wide lens (~93°), strong barrel distortion | Module 5 lab |
-| Calibration | fx = fy = 380.6 px, k1 = -0.33, RMS 0.184 px; `config/calibration/tb3_camera_800x600.yaml` | Module 5 lab |
+| Camera | `camera_ros`, **640x480 + `Saturation` 2.0** (since 9 Nov; before 800x600), wide lens (~93°), strong barrel distortion | Module 5 lab, 9 Nov |
+| Calibration | 800x600: fx = fy = 380.6 px, k1 = -0.33, RMS 0.184 px (`tb3_camera_800x600.yaml`); **640x480 = the same ×0.8** (`tb3_camera_640x480.yaml`, launch default): 640x480 uses the full sensor (`ScalerCrop` 2560x1920) | Module 5 lab, 9 Nov |
 | Lane width (arena) | **0.28 m** (sim 0.22) | tape, 2 Nov |
-| Camera tilt and height | **pitch -0.070 rad, mount_z 0.106 m** (ruler said 0.13 m; 0.106 makes the lane come out 0.28 m) | mount_check + live sweep, 2 Nov |
+| Camera tilt and height | **pitch -0.070 rad, mount_z 0.106 m** (ruler said 0.13 m; 0.106 makes the lane come out 0.28 m); same at 640x480. mount_check on 9 Nov gave -0.024 / 0.122 (800x600) and -0.018 / 0.125 (640x480), but -0.024 / 0.122 drove worse (stuck twice at the outer wall in a right bend) | mount_check + live sweep, 2 Nov; 9 Nov |
 | Our sim camera | horizontal, 0.093 m high: very close to the real one | `autorace_sim/config/cameras.yaml` |
 | Real line colours | yellow H 23-31, S 95-238, V 43-179; white S 7-39; floor V ≈ 27 (lights off) | our 22 labelled images |
 | Real line contrast | **weaker than in the sim**: with the sim thresholds (contrast 40/50) the masks keep only 20-30 % of the real line pixels; contrast 20 doubles yellow at 94 % precision | 22 labelled images, 28 Oct (approximate: mount of that folder unknown) |
-| Thresholds in use | yellow/white contrast 20/30, yellow_s_min 100 (80 took the beige track edge) | 2 Nov |
-| Camera delay | **images arrive 0.45-0.6 s after their stamp** (odom/scan 0.07 s); the follower trusts the stamps for `profile:=real` (`fresh_age 0.9`, `memory_time 1.5`, `max_clock_skew 1.5`) | 2 Nov |
-| Best so far | v_max 0.12 / a_lat 0.04: lap 92.7 s; slight contact with the yellow line before the tunnel | 2 Nov |
+| Thresholds in use | yellow/white contrast 20/30, yellow_s_min 60 (2 Nov: 100; the yellow in the bright bend after the tunnel has S ≈ 72), white_s_max 60 (lane.yaml) | 2 Nov, 9 Nov |
+| Camera delay | 800x600: **images arrive 0.45-1.0 s after their stamp** (run B: median 0.54 s; odom/scan 0.07 s); **640x480: 0.07 s**. The follower trusts the stamps for `profile:=real` (`fresh_age 0.9`, `memory_time 1.5`, `max_clock_skew 1.5`) | 2 Nov, 9 Nov |
+| Colours at 640x480 | at the default `Saturation` 1.0 the yellow is faded (S median 61, 800x600: 120) and the lane is lost 23 % of the time; with **`Saturation` 2.0** yellow S 145, white S 4-22 | 9 Nov |
+| Best so far | **640x480 + Saturation 2.0**, v_max 0.12 / a_lat 0.04, lookahead 0.32: laps **98.0 / 95.0 s**, no stop, lane never lost, closest to the yellow line 10.5 cm | 9 Nov (bag `20261109_174534_cam640_sat2_2laps_012`) |
+| Yellow touch before the tunnel | at 800x600 the faded yellow at the end of the long right bend was taken as the white line ("white only", centre 14 cm too far left), the robot steered left onto the yellow; `white_s_max` 40 fixes it offline, not needed with Saturation 2.0 (professor: touching is fine if the robot does not fail) | 9 Nov |
+| Outer wall in the sharp right bend | the panel leans into the track: lidar stop at 0.198 m / +20°; push the panel back | 9 Nov |
+| Robot side | camera stalled 3× and the lidar once on 9 Nov afternoon (node alive, no data); low battery made it worse (camera 14 → 0 Hz). Check rates before every run | 9 Nov |
 | Risk | window reflections on the glossy floor are bright and grey like white lines | dataset images |
+
+### Camera settings compared (9 Nov, 2 laps each, v_max 0.12, same track, mount and lights)
+
+| Camera | Laps | Lane lost / stops | No lane | Yellow S (median) | Faded-yellow frames | Closest to yellow | Image delay |
+|---|---|---|---|---|---|---|---|
+| 800x600 (run B) | 86.7 / 92.8 s | 0 / 0 | 0 % | 120 | 14 % | 10.6 cm | 0.54 s (0.31-0.63) |
+| 640x480, Saturation 1.0 | 146 s (1 lap) | 7 (one 9 s) | 23 % | 61 | 46 % | – (lane lost too often) | 0.09 s |
+| **640x480, Saturation 2.0** | **98.0 / 95.0 s** | **0 / 0** | 1.9 % | **145** | **4 %** | 10.5 cm | **0.07 s** (0.06-0.07) |
+
+All values from the bags: image delay = arrival on the lab PC minus the image stamp; yellow S =
+median saturation of the bright yellow-hue line pixels per frame; faded = frames with median
+S < 60 (= `yellow_s_min`); closest to yellow = robot centre to the detected yellow line in the
+odometry frame (half the robot is 8.9 cm). The 640x480 Saturation 1.0 run had `white_s_max` 40
+set live. Bags: `20261109_114019_lensfix_2laps_012`, `20261109_173023_cam640_wsmax40_2laps_012`,
+`20261109_174534_cam640_sat2_2laps_012`.
+
+**Why 640x480 (and why without a new calibration).** At 800x600 the images reach the lab PC
+0.5-1.0 s late, so the robot steers on an old view (the follower has to accept images up to
+0.9 s old). The professor suggested a lower resolution: at 640x480 the delay is 0.07 s. A new
+checkerboard calibration was not needed because 640x480 is the same picture, only smaller: the
+camera reads the full sensor in both modes (camera_ros `ScalerCrop` [16, 0, 2560, 1920]), so the
+focal length and the image centre shrink by 640/800 = 0.8 and the lens distortion (in normalised
+coordinates) stays the same. Check: mount_check on the same straight gives pitch -0.018 / z 0.125 at
+640x480 with the scaled calibration and -0.024 / 0.122 at 800x600 (0.3° / 3 mm apart). This is
+the difference to 400x300 (2 Nov), which is another sensor area (+0.019 / 0.129) and needed its
+own geometry.
+
+**Why `Saturation` 2.0.** The 640x480 mode gives paler colours than 800x600 (another sensor mode
+of the camera pipeline): the yellow line's saturation fell from 120 to 61, half of the yellow
+pixels dropped below `yellow_s_min` 60, faded yellow ended up in the white mask, and the robot
+lost the lane in the bright bends (23 % no lane, one lap in 146 s). Instead of lowering the
+detector thresholds towards the white line (white S up to ~25; offline 25/35 still left 15 % no
+lane), the colour was raised in the camera itself: the libcamera control `Saturation` 1.0 → 2.0
+gives yellow S 145 (more than at 800x600) while white stays at S 4-22, so the cloned detector
+thresholds work unchanged.
 
 ## 0. Plan: everything runs on the lab PC
 
@@ -42,14 +81,18 @@ ros2 launch turtlebot3_bringup robot.launch.py
 ```bash
 ssh ubuntu@<robot_ip>
 export ROS_DOMAIN_ID=<id>
-ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=800 -p height:=600
+ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=640 -p height:=480 \
+    -p Saturation:=2.0
 ```
-**Keep 800x600.** 400x300 was tried on 2 Nov afternoon and not used: it cut the delay to
-0.04 s, but it is not the same view (mount_check: pitch +0.019 / z 0.129 instead of
--0.070 / 0.106, so another sensor area), and the yellow line in the bright bends came out washed
-out (S median 67 < 100): the robot lost the line in the bends and drove at the wall.
-The calibration-scaling code was removed again: the detector only
-accepts the 800x600 image.
+**640x480 with `Saturation` 2.0** (since 9 Nov, professor's advice for the delay): the images
+arrive 0.07 s after their stamp instead of 0.45-1.0 s at 800x600. 640x480 uses the full sensor,
+so the launch file's default calibration `tb3_camera_640x480.yaml` (the 800x600 one ×0.8) and
+the 2 Nov mount values fit. **Do not forget `Saturation:=2.0`**: at the default 1.0 this mode
+gives a faded yellow (S ≈ 61) and the robot loses the lane in the bright bends. It can also be
+set live: `ros2 param set /camera Saturation 2.0`. The detector refuses any other image size
+(`image WxH does not match the camera model`); for 800x600 (old bags) add
+`calibration_file:=$(ros2 pkg prefix autorace_lane)/share/autorace_lane/config/calibration/tb3_camera_800x600.yaml`.
+400x300 (2 Nov) is another sensor area (mount_check +0.019 / 0.129) and was not used.
 
 ## 2. Get the code, build, check the connection [lab PC]
 
@@ -172,7 +215,9 @@ colour parameters, speeds tried with crossings and lap times, problems, bag name
 
 | Problem | What to do |
 |---|---|
-| `image WxH does not match the camera model` | camera started at another size: restart it with width 800, height 600 |
+| `image WxH does not match the camera model` | camera started at another size: restart it with width 640, height 480 (or pass the matching `calibration_file:=`) |
+| `lane lost` / `none` often in the bright bends, yellow pale in `/lane/debug` | camera `Saturation` not set: `ros2 param set /camera Saturation 2.0` |
+| robot does not move, state `obstacle` with nothing in front | lidar stopped publishing (`ros2 topic hz /scan` empty): restart the bringup |
 | no `/camera/image_raw/compressed` | camera node on the robot stopped, or another ROS_DOMAIN_ID |
 | top view lines converge / diverge on a straight | wrong mount_pitch: step 4 again |
 | `width` always too large / small | wrong mount_z, or lane_width not set to the measured value |
