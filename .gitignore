@@ -20,3 +20,6 @@ media/videos/*
 
 # benchmark outputs (summaries are copied to docs/)
 results/
+
+# IDE
+.idea/

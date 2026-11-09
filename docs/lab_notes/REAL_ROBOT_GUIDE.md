@@ -14,7 +14,7 @@ Module 5 (`Module 5 perception-exercise-solution/perception_ws/LAB_REAL_ROBOT.md
 | Camera | `camera_ros`, 800x600, wide lens (~93°), strong barrel distortion | Module 5 lab |
 | Calibration | fx = fy = 380.6 px, k1 = -0.33, RMS 0.184 px; `config/calibration/tb3_camera_800x600.yaml` | Module 5 lab |
 | Lane width (arena) | **0.28 m** (sim 0.22) | tape, 2 Nov |
-| Camera tilt and height | **pitch -0.070 rad, mount_z 0.106 m** (ruler said 0.13 m; 0.106 makes the lane come out 0.28 m) | mount_check + live sweep, 2 Nov (`2026-11-02.md`) |
+| Camera tilt and height | **pitch -0.070 rad, mount_z 0.106 m** (ruler said 0.13 m; 0.106 makes the lane come out 0.28 m) | mount_check + live sweep, 2 Nov |
 | Our sim camera | horizontal, 0.093 m high: very close to the real one | `autorace_sim/config/cameras.yaml` |
 | Real line colours | yellow H 23-31, S 95-238, V 43-179; white S 7-39; floor V ≈ 27 (lights off) | our 22 labelled images |
 | Real line contrast | **weaker than in the sim**: with the sim thresholds (contrast 40/50) the masks keep only 20-30 % of the real line pixels; contrast 20 doubles yellow at 94 % precision | 22 labelled images, 28 Oct (approximate: mount of that folder unknown) |
@@ -47,8 +47,8 @@ ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=800 -p 
 **Keep 800x600.** 400x300 was tried on 2 Nov afternoon and not used: it cut the delay to
 0.04 s, but it is not the same view (mount_check: pitch +0.019 / z 0.129 instead of
 -0.070 / 0.106, so another sensor area), and the yellow line in the bright bends came out washed
-out (S median 67 < 100): the robot lost the line in the bends and drove at the wall
-(`2026-11-02.md` section 6). The calibration-scaling code was removed again: the detector only
+out (S median 67 < 100): the robot lost the line in the bends and drove at the wall.
+The calibration-scaling code was removed again: the detector only
 accepts the 800x600 image.
 
 ## 2. Get the code, build, check the connection [lab PC]
