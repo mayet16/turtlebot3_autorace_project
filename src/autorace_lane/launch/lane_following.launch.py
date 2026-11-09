@@ -20,7 +20,10 @@ SHARE = get_package_share_directory('autorace_lane')
 # Real robot (2 Nov): the camera stream arrives ~0.6 s (0.5-0.8) after its stamp, while /odom
 # and /scan arrive in 0.07 s, so it is delay, not clock skew. Trust the stamps (odometry moves
 # old paths to where the robot is now) and accept old images as fresh.
-REAL_FOLLOWER = {'max_clock_skew': 1.5, 'fresh_age': 0.9, 'memory_time': 1.5}
+# lookahead 0.32 (sim 0.28), 9 Nov: with 0.28 the robot came out of the S-bend before the
+# tunnel too far left and turned into the tunnel panel; with 0.32 two clean laps.
+REAL_FOLLOWER = {'max_clock_skew': 1.5, 'fresh_age': 0.9, 'memory_time': 1.5,
+                 'lookahead': 0.32}
 
 
 def nodes(context):

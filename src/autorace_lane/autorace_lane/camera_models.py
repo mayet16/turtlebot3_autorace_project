@@ -20,6 +20,27 @@ class Pinhole:
         self.k = np.asarray(k, dtype=np.float64).reshape(3, 3)
         self.d = np.zeros(5) if d is None or len(d) == 0 else np.asarray(d, np.float64).ravel()
         self.width, self.height = int(width), int(height)
+        self.max_radius = self.valid_radius()
+
+    def valid_radius(self, keep=0.9, limit=5.0):
+        """Largest tan(angle off the axis) the radial distortion polynomial maps correctly.
+
+        With strong barrel distortion (real TB3 camera: k1 -0.33) r_d = r (1 + k1 r^2 + k2 r^4
+        + k3 r^6) has a maximum (here at 55 deg) and then falls, even below zero: steeper rays
+        land back inside the image, on the wrong side (the floor right in front of the robot
+        was mapped to the ceiling lights at the top of the image: a false white line, 9 Nov).
+        Rays are kept past the maximum only while r_d stays above keep * maximum.
+        """
+        k1, k2 = self.d[0], self.d[1] if len(self.d) > 1 else 0.0
+        k3 = self.d[4] if len(self.d) > 4 else 0.0
+        r = np.linspace(1e-3, limit, 50000)
+        rd = r * (1 + k1 * r**2 + k2 * r**4 + k3 * r**6)
+        falling = np.nonzero(np.gradient(rd, r) <= 0)[0]
+        if len(falling) == 0:
+            return limit
+        top = falling[0]
+        below = np.nonzero(rd[top:] < keep * rd[top])[0]
+        return float(r[top + below[0]]) if len(below) else limit
 
     @classmethod
     def from_camera_info(cls, msg):
@@ -31,9 +52,9 @@ class Pinhole:
         front = d[:, 2] > 1e-6
         pixels = np.full((len(d), 2), np.nan)
         if front.any():
-            # beyond ~80 deg the polynomial distortion model folds back: reject those rays
+            # past max_radius the polynomial distortion model folds back: reject those rays
             ok = front.copy()
-            ok[front] = np.hypot(d[front, 0], d[front, 1]) / d[front, 2] < 5.0
+            ok[front] = np.hypot(d[front, 0], d[front, 1]) / d[front, 2] < self.max_radius
             p, _ = cv2.projectPoints(d[ok].reshape(-1, 1, 3), np.zeros(3), np.zeros(3),
                                      self.k, self.d)
             pixels[ok] = p.reshape(-1, 2)

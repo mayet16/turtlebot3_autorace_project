@@ -43,6 +43,14 @@ class LaneFollower(Node):
             ('stamped', True), ('rate', 20.0), ('enabled', True),
             ('odom_frame', 'odom'), ('base_frame', 'base_footprint'),
             ('obstacle_stop', True), ('stop_distance', 0.20), ('stop_half_angle_deg', 20.0),
+            # after a stop, drive on when the nearest point ahead is beyond release_distance
+            # for release_time s (0.20 / 0 = as on 2 Nov; 0.25 m / 1 s kept the robot stuck
+            # beside the walls in the tight bends, 9 Nov)
+            ('release_distance', 0.20), ('release_time', 0.0),
+            # at least this many readings in (0, range_min] ahead count as an object there:
+            # closer than range_min (~0.12 m) the lidar returns 0.09-0.11 m, which used to be
+            # dropped as invalid, so the robot drove on into a robot in front (9 Nov)
+            ('too_close_points', 2),
             # objects near ahead (walls, other robots): drive at most
             # near_speed while the lidar sees something within near_distance in +-near_angle
             ('near_speed', 0.12), ('near_distance', 0.70), ('near_angle_deg', 60.0),
@@ -58,6 +66,8 @@ class LaneFollower(Node):
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
         self.obstacle = math.inf             # closest lidar range ahead (m)
         self.near = math.inf                 # closest lidar range in the wider sector (m)
+        self.holding = False                 # stopped for an obstacle, not yet released
+        self.clear_since = None              # time (s) since when the view ahead is clear
         self.create_subscription(Lane, 'lane', self.on_lane, 10)
         self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
         cmd_type = TwistStamped if self.p('stamped') else Twist
@@ -126,11 +136,31 @@ class LaneFollower(Node):
         valid = np.isfinite(ranges) & (ranges > msg.range_min)
         close = ranges[ahead & valid]
         self.obstacle = float(close.min()) if len(close) else math.inf
+        too_close = ahead & (ranges > 0.0) & (ranges <= msg.range_min)
+        if np.count_nonzero(too_close) >= self.p('too_close_points'):
+            self.obstacle = min(self.obstacle, float(msg.range_min))
         wide = ranges[(np.abs(angles) < math.radians(self.p('near_angle_deg'))) & valid]
         self.near = float(wide.min()) if len(wide) else math.inf
 
-    def blocked(self, distance):
-        return self.p('obstacle_stop') and self.obstacle < distance
+    def blocked(self, distance, t):
+        """Stop below distance; after a stop, wait until the view ahead stays clear."""
+        if not self.p('obstacle_stop'):
+            self.holding = False
+            return False
+        if self.obstacle < distance:
+            self.holding, self.clear_since = True, None
+            return True
+        if not self.holding:
+            return False
+        if self.obstacle <= self.p('release_distance'):
+            self.clear_since = None
+            return True
+        if self.clear_since is None:
+            self.clear_since = t
+        if t - self.clear_since < self.p('release_time'):
+            return True
+        self.holding = False
+        return False
 
     def on_timer(self):
         now = self.get_clock().now()
@@ -146,7 +176,7 @@ class LaneFollower(Node):
             limit = None
             if self.near < self.p('near_distance') and self.p('near_speed') < self.p('v_max'):
                 limit = self.p('near_speed')                           # objects near: slower
-            v, w = self.controller.command(pose, t, dt, self.blocked(self.p('stop_distance')),
+            v, w = self.controller.command(pose, t, dt, self.blocked(self.p('stop_distance'), t),
                                            limit)
             state = self.controller.state
             if limit is not None:

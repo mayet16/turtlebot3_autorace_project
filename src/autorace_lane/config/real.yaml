@@ -19,4 +19,6 @@ lane_detector:  # real arena (2 Nov); loaded after lane.yaml, so these win
     lane_width: 0.28                # measured with the tape (line centre to line centre)
     yellow_contrast: 20             # real lines have less contrast than in the sim;
     white_contrast: 30              # no reflections picked up on the 2 Nov lap
-    yellow_s_min: 100               # 80 also took the beige track-edge strip as yellow
+    yellow_s_min: 60                # 9 Nov: the yellow line in the bright bend after the tunnel
+                                    # has S median 72 (lost with 100); no beige strip seen at 60
+                                    # (2 Nov: 80 took the beige track-edge strip, other light)
