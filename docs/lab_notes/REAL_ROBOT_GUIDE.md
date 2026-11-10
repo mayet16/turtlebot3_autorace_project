@@ -11,7 +11,7 @@ Module 5 (`Module 5 perception-exercise-solution/perception_ws/LAB_REAL_ROBOT.md
 
 | What | Value | Source |
 |---|---|---|
-| Camera | `camera_ros`, **640x480 + `Saturation` 2.0** (since 9 Nov; before 800x600), wide lens (~93°), strong barrel distortion | Module 5 lab, 9 Nov |
+| Camera | `camera_ros`, **640x480, `Saturation` 1.5, `ExposureValue` -1.0** (since 10 Nov; 9 Nov: Saturation 2.0; before 800x600), wide lens (~93°), strong barrel distortion | Module 5 lab, 9-10 Nov |
 | Calibration | 800x600: fx = fy = 380.6 px, k1 = -0.33, RMS 0.184 px (`tb3_camera_800x600.yaml`); **640x480 = the same ×0.8** (`tb3_camera_640x480.yaml`, launch default): 640x480 uses the full sensor (`ScalerCrop` 2560x1920) | Module 5 lab, 9 Nov |
 | Lane width (arena) | **0.28 m** (sim 0.22) | tape, 2 Nov |
 | Camera tilt and height | **pitch -0.070 rad, mount_z 0.106 m** (ruler said 0.13 m; 0.106 makes the lane come out 0.28 m); same at 640x480. mount_check on 9 Nov gave -0.024 / 0.122 (800x600) and -0.018 / 0.125 (640x480), but -0.024 / 0.122 drove worse (stuck twice at the outer wall in a right bend) | mount_check + live sweep, 2 Nov; 9 Nov |
@@ -20,11 +20,13 @@ Module 5 (`Module 5 perception-exercise-solution/perception_ws/LAB_REAL_ROBOT.md
 | Real line contrast | **weaker than in the sim**: with the sim thresholds (contrast 40/50) the masks keep only 20-30 % of the real line pixels; contrast 20 doubles yellow at 94 % precision | 22 labelled images, 28 Oct (approximate: mount of that folder unknown) |
 | Thresholds in use | yellow/white contrast 20/30, yellow_s_min 60 (2 Nov: 100; the yellow in the bright bend after the tunnel has S ≈ 72), white_s_max 60 (lane.yaml) | 2 Nov, 9 Nov |
 | Camera delay | 800x600: **images arrive 0.45-1.0 s after their stamp** (run B: median 0.54 s; odom/scan 0.07 s); **640x480: 0.07 s**. The follower trusts the stamps for `profile:=real` (`fresh_age 0.9`, `memory_time 1.5`, `max_clock_skew 1.5`) | 2 Nov, 9 Nov |
-| Colours at 640x480 | at the default `Saturation` 1.0 the yellow is faded (S median 61, 800x600: 120) and the lane is lost 23 % of the time; with **`Saturation` 2.0** yellow S 145, white S 4-22 | 9 Nov |
-| Best so far | **640x480 + Saturation 2.0**, v_max 0.12 / a_lat 0.04, lookahead 0.32: laps **98.0 / 95.0 s**, no stop, lane never lost, closest to the yellow line 10.5 cm | 9 Nov (bag `20261109_174534_cam640_sat2_2laps_012`) |
+| Colours at 640x480 | at the default `Saturation` 1.0 the yellow is faded (S median 61, 800x600: 120) and the lane is lost 23 % of the time; `Saturation` 2.0: yellow S 145 (9 Nov), but on 10 Nov the brightest parts of the white line got a warm tint (S up to ~100, hue 16-18) and landed in the yellow mask → robot went to the white side in the S-bend. **`Saturation` 1.5**: white S median 24 (0 px in the yellow mask), yellow S ~180 | 9-10 Nov |
+| Exposure by the black panel | after the tunnel the big black panel fills the view, auto exposure brightens and the yellow clips (V 250-255, S ~50) → lane lost (2.8 s and 6.7 s on 10 Nov). **`ExposureValue` -1.0**: clipped yellow 47 % → 2 %, S 103 → 132 at that spot; start straight both lines 100 %, white S 4-20 | 10 Nov |
+| Final runs | **3 laps (demo)**: v_max 0.12 / a_lat 0.04, Saturation 1.5: **99.8 / 103.5 / 101.9 s**, no stop, lane lost 0.8 s (left hairpin, bridged). **Fastest**: v_max 0.14 / a_lat 0.05 / near_speed 0.14, + ExposureValue -1.0: **82.1 / 84.1 s** (-18 %), no lane loss; only limit the leaning wall panel (0.6 s stop, stuck in lap 3) | 10 Nov (bags `20261110_155135_final_3laps_640`, `20261110_170831_speed_014_alat005_ev1`) |
+| Speed on this track | **v_max hardly matters**: v = min(v_max, sqrt(a_lat/κ_path), ω_max/\|κ\|) × (0.5 + 0.5·confidence); the track curves almost everywhere and usually one line is seen (confidence 0.6 → ×0.8). v_max 0.12 → 0.14 at a_lat 0.04: same mean speed (0.061 m/s), lap 99.3 s. **a_lat sets the lap time**: 0.05 → +8 % mean speed, +15 % in bends; 0.06 → the robot comes out of the sharp right bend too wide (wall stop). `near_speed` (0.12 by default) caps the speed whenever the lidar sees something within 0.70 m in ±60°, which is 97 % of the time here: raise it with v_max | 10 Nov |
 | Yellow touch before the tunnel | at 800x600 the faded yellow at the end of the long right bend was taken as the white line ("white only", centre 14 cm too far left), the robot steered left onto the yellow; `white_s_max` 40 fixes it offline, not needed with Saturation 2.0 (professor: touching is fine if the robot does not fail) | 9 Nov |
-| Outer wall in the sharp right bend | the panel leans into the track: lidar stop at 0.198 m / +20°; push the panel back | 9 Nov |
-| Robot side | camera stalled 3× and the lidar once on 9 Nov afternoon (node alive, no data); low battery made it worse (camera 14 → 0 Hz). Check rates before every run | 9 Nov |
+| Outer wall in the sharp right bend | the panel leans into the track: lidar stop at 0.17-0.20 m / +20°; at a_lat ≥ 0.05 the robot passes at the 0.20 m stop limit (stopped in 4 of 5 faster runs); push the panel back | 9-10 Nov |
+| Robot side | camera stalled 3× and the lidar once on 9 Nov afternoon (node alive, no data); low battery made it worse (camera 14 → 0 Hz). On 10 Nov a low battery stopped `turtlebot3_node` (no /odom, no /battery_state) while camera and lidar kept running. Check rates and the battery before every run | 9-10 Nov |
 | Risk | window reflections on the glossy floor are bright and grey like white lines | dataset images |
 
 ### Camera settings compared (9 Nov, 2 laps each, v_max 0.12, same track, mount and lights)
@@ -62,6 +64,13 @@ lane), the colour was raised in the camera itself: the libcamera control `Satura
 gives yellow S 145 (more than at 800x600) while white stays at S 4-22, so the cloned detector
 thresholds work unchanged.
 
+**10 Nov update: `Saturation` 1.5 and `ExposureValue` -1.0.** With other light on 10 Nov, 2.0 also
+coloured the brightest parts of the white line (S up to ~100, hue 16-18), some of it landed in
+the yellow mask and the robot went to the white side in the S-bend; 1.5 removes that (white S
+median 62 → 24) and keeps the yellow strong (S ~180). The second problem was exposure: by the big
+black panel after the tunnel the camera's auto exposure brightens the image and the yellow line
+clips to white (V 250-255); `ExposureValue` -1.0 keeps it coloured (clipped 47 % → 2 %).
+
 ## 0. Plan: everything runs on the lab PC
 
 The laptop cannot join the robot's router network, so: push the code to our GitHub repository
@@ -82,14 +91,17 @@ ros2 launch turtlebot3_bringup robot.launch.py
 ssh ubuntu@<robot_ip>
 export ROS_DOMAIN_ID=<id>
 ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=640 -p height:=480 \
-    -p Saturation:=2.0
+    -p Saturation:=1.5 -p ExposureValue:=-1.0
 ```
-**640x480 with `Saturation` 2.0** (since 9 Nov, professor's advice for the delay): the images
+**640x480 with `Saturation` 1.5 and `ExposureValue` -1.0** (10 Nov; see "What we already know"
+for why not 2.0 / 0). 640x480 since 9 Nov, professor's advice for the delay: the images
 arrive 0.07 s after their stamp instead of 0.45-1.0 s at 800x600. 640x480 uses the full sensor,
 so the launch file's default calibration `tb3_camera_640x480.yaml` (the 800x600 one ×0.8) and
-the 2 Nov mount values fit. **Do not forget `Saturation:=2.0`**: at the default 1.0 this mode
-gives a faded yellow (S ≈ 61) and the robot loses the lane in the bright bends. It can also be
-set live: `ros2 param set /camera Saturation 2.0`. The detector refuses any other image size
+the 2 Nov mount values fit. **Do not forget the two colour parameters**: at the default
+`Saturation` 1.0 this mode gives a faded yellow (S ≈ 61) and the robot loses the lane in the
+bright bends; at the default `ExposureValue` 0 the yellow clips to white by the black panel after
+the tunnel. Both can be set live: `ros2 param set /camera Saturation 1.5`,
+`ros2 param set /camera ExposureValue -1.0`. The detector refuses any other image size
 (`image WxH does not match the camera model`); for 800x600 (old bags) add
 `calibration_file:=$(ros2 pkg prefix autorace_lane)/share/autorace_lane/config/calibration/tb3_camera_800x600.yaml`.
 400x300 (2 Nov) is another sensor area (mount_check +0.019 / 0.129) and was not used.
@@ -198,7 +210,23 @@ The robot stops by itself if something is < 0.20 m in front (lidar) or the lane 
    `v_max:=0.22 a_lat:=0.20`; on the real robot it is the end point, not the start.)
 
 Count the line crossings and time each lap; record each setting with
-`tools/record_bag.sh <name>` and write it in the lab notes.
+`tools/record_bag.sh <name>` and write it in the lab notes. Start the bag in a terminal that
+sourced `install/setup.bash`, otherwise `/lane` (our own message type) is not recorded.
+
+**Speed (10 Nov):** on this track the lap time is set by `a_lat`, not by `v_max` (see "What we
+already know"). Fastest clean laps so far:
+```bash
+ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.14 a_lat:=0.05
+ros2 param set /lane_follower near_speed 0.14     # otherwise capped at 0.12 near walls
+```
+
+| v_max / a_lat (near_speed = v_max) | Laps | Result |
+|---|---|---|
+| 0.12 / 0.04 | 99.8 / 103.5 / 101.9 s | clean (demo) |
+| 0.14 / 0.04 | 99.3 s | clean, not faster |
+| 0.14 / 0.05 (ExposureValue 0) | ~103 s driving | 3 wall stops + lane lost 6.7 s (yellow overexposed) |
+| **0.14 / 0.05 (ExposureValue -1.0)** | **82.1 / 84.1 s** | no lane loss; 0.6 s wall stop, stuck in lap 3 |
+| 0.14 / 0.06 | < 1 lap | wall stop (too wide in the sharp right bend) |
 
 ## 7. Demo video
 
@@ -216,7 +244,11 @@ colour parameters, speeds tried with crossings and lap times, problems, bag name
 | Problem | What to do |
 |---|---|
 | `image WxH does not match the camera model` | camera started at another size: restart it with width 640, height 480 (or pass the matching `calibration_file:=`) |
-| `lane lost` / `none` often in the bright bends, yellow pale in `/lane/debug` | camera `Saturation` not set: `ros2 param set /camera Saturation 2.0` |
+| `lane lost` / `none` often in the bright bends, yellow pale in `/lane/debug` | camera `Saturation` not set: `ros2 param set /camera Saturation 1.5` |
+| robot goes to the white side, parts of the white line yellow in the masks panel | `Saturation` too high for today's light: 1.5 instead of 2.0 |
+| lane lost by the black panel after the tunnel, yellow almost white in `/lane/debug` | yellow overexposed: `ros2 param set /camera ExposureValue -1.0` |
+| robot stops, `turtlebot3_node` missing from `ros2 node list`, no `/odom` | battery low: change it, restart the bringup |
+| no `/lane` in a recorded bag | the bag terminal did not `source install/setup.bash` |
 | robot does not move, state `obstacle` with nothing in front | lidar stopped publishing (`ros2 topic hz /scan` empty): restart the bringup |
 | no `/camera/image_raw/compressed` | camera node on the robot stopped, or another ROS_DOMAIN_ID |
 | top view lines converge / diverge on a straight | wrong mount_pitch: step 4 again |

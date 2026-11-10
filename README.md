@@ -54,10 +54,13 @@ ros2 launch autorace_sim autorace_sim.launch.py camera:=pi_cam_rect
 ros2 launch autorace_lane lane_following.launch.py                  # v_max 0.12 m/s
 ros2 launch autorace_lane lane_following.launch.py v_max:=0.22 a_lat:=0.20   # fast mode
 ```
-Real robot (lab PC, Humble; robot bringup and camera at **800x600** on the robot):
+Real robot (lab PC, Humble; robot bringup and camera at **640x480, `Saturation` 1.5,
+`ExposureValue` -1.0** on the robot, see the guide step 1):
 ```bash
 ros2 launch autorace_lane lane_following.launch.py profile:=real drive:=false   # detection only
-ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.12
+ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.12    # demo setting
+ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.14 a_lat:=0.05   # fastest
+ros2 param set /lane_follower near_speed 0.14      # with the fastest setting
 ```
 Full procedure (start-up, mount check, tuning, speed steps):
 [docs/lab_notes/REAL_ROBOT_GUIDE.md](docs/lab_notes/REAL_ROBOT_GUIDE.md).
@@ -69,7 +72,9 @@ Full procedure (start-up, mount check, tuning, speed steps):
 | Lane following, sim (11.8 m section) | 0 line crossings from 0.12 m/s (164 s) up to 0.22 m/s with a_lat 0.20 (97 s) |
 | Lighting robustness, sim | adaptive masks 91–93 % under gain 0.3–0.5, gamma, blur, shadow (fixed HSV: fails at gain 0.3) |
 | Real robot, camera calibration | lane width 0.28 m measured 28.6–28.8 cm in the bird's-eye view |
-| Real robot, 0.12 m/s | 2 laps, 92.7 s per lap (6.74 m), no weaving; slight contact with the yellow line before the tunnel (open) |
+| Real robot, camera | 640x480 (image delay 0.07 s instead of 0.5-1.0 s at 800x600), 800x600 calibration ×0.8; camera Saturation 1.5 and ExposureValue -1.0 for stable line colours |
+| Real robot, 0.12 m/s (demo) | 3 laps 99.8 / 103.5 / 101.9 s, no stop |
+| Real robot, fastest | v_max 0.14 / a_lat 0.05: 2 laps 82.1 / 84.1 s, no lane loss; limited by a wall panel leaning into a sharp bend (lidar safety stop) |
 
 Details, numbers and figure paths: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md).
 
