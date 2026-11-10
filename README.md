@@ -74,7 +74,7 @@ Full procedure (start-up, mount check, tuning, speed steps):
 | Real robot, camera calibration | lane width 0.28 m measured 28.6–28.8 cm in the bird's-eye view |
 | Real robot, camera | 640x480 (image delay 0.07 s instead of 0.5-1.0 s at 800x600), 800x600 calibration ×0.8; camera Saturation 1.5 and ExposureValue -1.0 for stable line colours |
 | Real robot, 0.12 m/s (demo) | 3 laps 99.8 / 103.5 / 101.9 s, no stop |
-| Real robot, fastest | v_max 0.14 / a_lat 0.05: 2 laps 82.1 / 84.1 s, no lane loss; limited by a wall panel leaning into a sharp bend (lidar safety stop) |
+| Real robot, faster | v_max 0.14 / a_lat 0.05: 2 laps 82.1 / 84.1 s; v_max 0.16 / a_lat 0.06: 1 lap 75.0 s; no lane loss in both, limited by a wall panel leaning into a sharp bend (lidar safety stop) |
 
 Details, numbers and figure paths: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md).
 
