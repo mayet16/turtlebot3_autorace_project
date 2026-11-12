@@ -60,7 +60,6 @@ Real robot (lab PC, Humble; robot bringup and camera at **640x480, `Saturation` 
 ros2 launch autorace_lane lane_following.launch.py profile:=real drive:=false   # detection only
 ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.12    # demo setting
 ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.14 a_lat:=0.05   # fastest
-ros2 param set /lane_follower near_speed 0.14      # with the fastest setting
 ```
 Full procedure (start-up, mount check, tuning, speed steps):
 [docs/lab_notes/REAL_ROBOT_GUIDE.md](docs/lab_notes/REAL_ROBOT_GUIDE.md).

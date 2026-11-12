@@ -5,8 +5,8 @@ Published:
   cmd_vel          geometry_msgs/TwistStamped (stamped:=true, Jazzy sim) or Twist (Humble robot)
   control/target   geometry_msgs/PointStamped   look-ahead point (RViz)
   control/state    std_msgs/String              following / memory / lane lost / obstacle ...
-Speed: at most near_speed while the lidar sees an object near ahead (only matters when
-v_max is higher, e.g. v_max:=0.22 for fast lane following).
+Safety: stops while the lidar sees something closer than stop_distance within
++-stop_half_angle_deg ahead.
 Each detected path is stored in the odom frame. The command is then computed at a fixed
 rate from the latest path and the CURRENT robot pose, which also compensates the camera and
 detection delay. Stop and resume while running:
@@ -51,9 +51,6 @@ class LaneFollower(Node):
             # closer than range_min (~0.12 m) the lidar returns 0.09-0.11 m, which used to be
             # dropped as invalid, so the robot drove on into a robot in front (9 Nov)
             ('too_close_points', 2),
-            # objects near ahead (walls, other robots): drive at most
-            # near_speed while the lidar sees something within near_distance in +-near_angle
-            ('near_speed', 0.12), ('near_distance', 0.70), ('near_angle_deg', 60.0),
             # real robot: the image stamps come from the robot's clock; if it differs from
             # this PC's clock by more than this (s), the arrival time is used instead
             ('max_clock_skew', 0.5),
@@ -65,7 +62,6 @@ class LaneFollower(Node):
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
         self.obstacle = math.inf             # closest lidar range ahead (m)
-        self.near = math.inf                 # closest lidar range in the wider sector (m)
         self.holding = False                 # stopped for an obstacle, not yet released
         self.clear_since = None              # time (s) since when the view ahead is clear
         self.create_subscription(Lane, 'lane', self.on_lane, 10)
@@ -139,8 +135,6 @@ class LaneFollower(Node):
         too_close = ahead & (ranges > 0.0) & (ranges <= msg.range_min)
         if np.count_nonzero(too_close) >= self.p('too_close_points'):
             self.obstacle = min(self.obstacle, float(msg.range_min))
-        wide = ranges[(np.abs(angles) < math.radians(self.p('near_angle_deg'))) & valid]
-        self.near = float(wide.min()) if len(wide) else math.inf
 
     def blocked(self, distance, t):
         """Stop below distance; after a stop, wait until the view ahead stays clear."""
@@ -173,14 +167,8 @@ class LaneFollower(Node):
             self.controller.v = self.controller.w = 0.0
             state = 'disabled' if not self.p('enabled') else 'waiting for odom'
         else:
-            limit = None
-            if self.near < self.p('near_distance') and self.p('near_speed') < self.p('v_max'):
-                limit = self.p('near_speed')                           # objects near: slower
-            v, w = self.controller.command(pose, t, dt, self.blocked(self.p('stop_distance'), t),
-                                           limit)
+            v, w = self.controller.command(pose, t, dt, self.blocked(self.p('stop_distance'), t))
             state = self.controller.state
-            if limit is not None:
-                state += f' (limit {limit:.2f}, objects near)'
         self.publish_cmd(v, w, now)
         if state != self.last_state:
             self.get_logger().info(f'state: {state}')

@@ -134,9 +134,10 @@ Method (`control.py`; parameters in `config/control.yaml`):
     delay.
   - If the lane is lost, the robot drives on the remembered path for 0.8 s at half speed, then
     stops.
-- **Safety:** it stops if the lidar sees something closer than 20 cm in front (±20°), and it
-  drives at most `near_speed` (0.12 m/s) while something is closer than 0.70 m within ±60°
-  (only matters in fast mode: barriers, bar, tunnel walls; full laps 2/6 → 5/6 at v_max 0.22).
+- **Safety:** it stops while the lidar sees something closer than 20 cm in front (±20°)
+  (`stop_distance`, `stop_half_angle_deg`). Closer than the lidar's minimum range (~0.12 m) it
+  returns 0.09-0.11 m; at least `too_close_points` (2) such readings ahead also count as an
+  object.
 - `stamped:=true` publishes `TwistStamped` (Jazzy sim); `false` publishes `Twist` (Humble robot).
   The launch file chooses from the profile.
 

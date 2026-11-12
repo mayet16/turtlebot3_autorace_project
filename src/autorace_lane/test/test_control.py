@@ -81,11 +81,9 @@ def test_frames_round_trip():
     assert to_robot(to_odom(pts, pose), pose) == pytest.approx(pts)
 
 
-def test_speed_limit():
+def test_low_confidence_halves_the_speed():
     p = ControlParams(v_max=0.12, accel=100, w_accel=100)
     c = LaneController(p)
-    c.update_path(straight(), 0.0, now=0.0)            # confidence 0: half speed normally
+    c.update_path(straight(), 0.0, now=0.0)            # confidence 0: half speed
     v_low, _ = c.command((0, 0, 0), 0.05, 0.05)
     assert v_low == pytest.approx(p.v_max * p.min_confidence_speed)
-    v_limit, _ = c.command((0, 0, 0), 0.05, 0.05, speed_limit=0.05)
-    assert v_limit == pytest.approx(0.05 * p.min_confidence_speed)

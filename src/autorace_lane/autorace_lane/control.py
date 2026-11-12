@@ -129,12 +129,8 @@ class LaneController:
                 path_odom = np.concatenate([near, path_odom])
         self.memory, self.memory_time, self.confidence = path_odom, now, confidence
 
-    def command(self, robot_pose, now, dt, blocked=False, speed_limit=None):
-        """Compute the velocity (v, w) for the robot at robot_pose = (x, y, yaw) in odom.
-
-        speed_limit (m/s) lowers v_max for a while (objects near ahead).
-        """
-        v_max = self.p.v_max if speed_limit is None else min(self.p.v_max, speed_limit)
+    def command(self, robot_pose, now, dt, blocked=False):
+        """Compute the velocity (v, w) for the robot at robot_pose = (x, y, yaw) in odom."""
         v_wanted, w_wanted = 0.0, 0.0
         age = None if self.memory_time is None else now - self.memory_time
         if self.memory is not None and age <= self.p.memory_time:
@@ -147,7 +143,7 @@ class LaneController:
                 ld = np.clip(ld, self.p.lookahead_min, self.p.lookahead_max)
                 self.target = lookahead_point(path, ld)
                 kappa = pursuit_curvature(self.target)
-                v_wanted = min(v_max,
+                v_wanted = min(self.p.v_max,
                                np.sqrt(self.p.a_lat / max(kappa_path, 1e-6)),
                                self.p.w_max / max(abs(kappa), 1e-6))
                 c = self.p.min_confidence_speed
