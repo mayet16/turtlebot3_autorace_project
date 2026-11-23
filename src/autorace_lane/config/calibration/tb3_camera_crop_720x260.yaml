@@ -1,7 +1,7 @@
-# Lab camera, cropped in the camera (experiment, after 16 Nov 2026): the floor band of the 800x600
-# picture, columns 40-759 and rows 340-599, at the same pixel size as 800x600. camera_ros:
-# width 720, height 260, ScalerCrop [144, 1088, 2304, 832] (sensor pixels; 800x600 = [16, 0, 2560, 1920],
-# 3.2 sensor pixels per image pixel). Calibration = tb3_camera_800x600.yaml with the image centre moved
+# Lab camera, cropped in the camera (experiment 23 Nov 2026, not kept: 640x480 stays the default): the
+# floor band of the 800x600 picture, columns 40-759 and rows 340-599, at the same pixel size as 800x600.
+# camera_ros: width 720, height 260, sensor_mode 1296:972, ScalerCrop [130, 1102, 2332, 842] (sensor pixels;
+# 800x600 = [0, 0, 2592, 1944], 3.24 sensor pixels per image pixel). Calibration = tb3_camera_800x600.yaml with the image centre moved
 # by the crop: cx - 40, cy - 340; focal length and distortion unchanged.
 image_width: 720
 image_height: 260
