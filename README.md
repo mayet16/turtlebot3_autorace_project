@@ -32,7 +32,7 @@ src/
   autorace_interfaces/  Lane message (shared by the Part I and Part II detectors)
   autorace_lane/        camera models, bird's-eye view, lane detector, controller, launch files
   autorace_sim/         AutoRace 2020 track for Gazebo Harmonic (ROS 2 Jazzy), camera presets
-tools/                  mount_check.py (camera tilt/height), record_bag.sh, lane benchmark
+  autorace_dl/          Part II: U-Net lane masks (training, ONNX, lane_detector_dl node), evaluation vs Part I
 docs/                   report notes, real-robot guide and lab notes, figures, result summaries
 media/                  videos
 datasets/               Part II training data (not in git)
@@ -60,7 +60,10 @@ Real robot (lab PC, Humble; robot bringup and camera at **640x480, `Saturation` 
 ros2 launch autorace_lane lane_following.launch.py profile:=real drive:=false   # detection only
 ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.12    # demo setting
 ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.14 a_lat:=0.05   # fastest
+ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl   # Part II U-Net masks
 ```
+`detector:=dl` needs the exported model in `~/autorace_ws/models/` (`model:=` to choose another
+one); see [src/autorace_dl/README.md](src/autorace_dl/README.md).
 Full procedure (start-up, mount check, tuning, speed steps):
 [docs/lab_notes/REAL_ROBOT_GUIDE.md](docs/lab_notes/REAL_ROBOT_GUIDE.md).
 

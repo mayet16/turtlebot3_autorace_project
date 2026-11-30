@@ -73,7 +73,7 @@ class LaneDetectorNode(BirdsEyeNode):
         if self.detector is None or self.detector.bev is not self.birdseye:
             self.detector = LaneDetector(self.birdseye, self.params)   # new map: new detector
         start = time.perf_counter()
-        r = self.detector.detect(top)
+        r = self.detector.detect(top, self.line_masks(top, image))
         self.timing.append(time.perf_counter() - start)
         if len(self.timing) == 100:
             self.get_logger().info(f'detection: {1000 * np.mean(self.timing):.1f} ms/frame')
@@ -103,6 +103,13 @@ class LaneDetectorNode(BirdsEyeNode):
 
         if self.p('publish_debug') and self.lane_debug_pub.get_subscription_count():
             self.publish_lane_debug(top, image, r, msg)
+
+    def line_masks(self, top, image):
+        """White / yellow masks in the top view; None = the classic colour masks of detection.py.
+
+        The Part II node (autorace_dl lane_detector_dl) overrides this with the U-Net masks.
+        """
+        return None
 
     def publish_lane_debug(self, top, image, r, msg):
         drawn = self.detector.draw(top, r)

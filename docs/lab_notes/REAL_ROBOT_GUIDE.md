@@ -12,7 +12,7 @@ Module 5 (`Module 5 perception-exercise-solution/perception_ws/LAB_REAL_ROBOT.md
 | What | Value | Source |
 |---|---|---|
 | Camera | `camera_ros`, **640x480, `Saturation` 1.5, `ExposureValue` -1.0** (since 10 Nov; 9 Nov: Saturation 2.0; before 800x600), wide lens (~93°), strong barrel distortion | Module 5 lab, 9-10 Nov |
-| Calibration | 800x600: fx = fy = 380.6 px, k1 = -0.33, RMS 0.184 px (`tb3_camera_800x600.yaml`); **640x480 = the same ×0.8** (`tb3_camera_640x480.yaml`, launch default): 640x480 uses the full sensor (`ScalerCrop` 2560x1920) | Module 5 lab, 9 Nov |
+| Calibration | 800x600: fx = fy = 380.6 px, k1 = -0.33, RMS 0.184 px (`tb3_camera_800x600.yaml`); **640x480 = the same ×0.8** (`tb3_camera_640x480.yaml`, launch default): 640x480 reads 2560x1920 of the sensor (`ScalerCrop`), 800x600 the full 2592x1944, so ×0.8 is accurate to about 1 % | Module 5 lab, 9 Nov |
 | Lane width (arena) | **0.28 m** (sim 0.22) | tape, 2 Nov |
 | Camera tilt and height | **pitch -0.070 rad, mount_z 0.106 m** (ruler said 0.13 m; 0.106 makes the lane come out 0.28 m); same at 640x480. mount_check on 9 Nov gave -0.024 / 0.122 (800x600) and -0.018 / 0.125 (640x480), but -0.024 / 0.122 drove worse (stuck twice at the outer wall in a right bend) | mount_check + live sweep, 2 Nov; 9 Nov |
 | Our sim camera | horizontal, 0.093 m high: very close to the real one | `autorace_sim/config/cameras.yaml` |
@@ -48,11 +48,12 @@ set live. Bags: `20261109_114019_lensfix_2laps_012`, `20261109_173023_cam640_wsm
 **Why 640x480 (and why without a new calibration).** At 800x600 the images reach the lab PC
 0.5-1.0 s late, so the robot steers on an old view (the follower has to accept images up to
 0.9 s old). The professor suggested a lower resolution: at 640x480 the delay is 0.07 s. A new
-checkerboard calibration was not needed because 640x480 is the same picture, only smaller: the
-camera reads the full sensor in both modes (camera_ros `ScalerCrop` [16, 0, 2560, 1920]), so the
-focal length and the image centre shrink by 640/800 = 0.8 and the lens distortion (in normalised
-coordinates) stays the same. Check: mount_check on the same straight gives pitch -0.018 / z 0.125 at
-640x480 with the scaled calibration and -0.024 / 0.122 at 800x600 (0.3° / 3 mm apart). This is
+checkerboard calibration was not needed because 640x480 is almost the same picture, only smaller:
+640x480 reads 2560x1920 of the sensor (camera_ros `ScalerCrop` [16, 0, 2560, 1920]) and 800x600
+the full 2592x1944 (23 Nov), about 1 % more. So the focal length and the image centre shrink by
+640/800 = 0.8 and the lens distortion (in normalised coordinates) stays the same, accurate to
+about 1 %. Check: mount_check on the same straight gives pitch -0.018 / z 0.125 at 640x480 with
+the scaled calibration and -0.024 / 0.122 at 800x600 (0.3° / 3 mm apart). This is
 the difference to 400x300 (2 Nov), which is another sensor area (+0.019 / 0.129) and needed its
 own geometry.
 
@@ -96,11 +97,11 @@ ros2 run camera_ros camera_node --ros-args -p format:='RGB888' -p width:=640 -p 
 ```
 **640x480 with `Saturation` 1.5 and `ExposureValue` -1.0** (10 Nov; see "What we already know"
 for why not 2.0 / 0). 640x480 since 9 Nov, professor's advice for the delay: the images
-arrive 0.07 s after their stamp instead of 0.45-1.0 s at 800x600. 640x480 uses the full sensor,
-so the launch file's default calibration `tb3_camera_640x480.yaml` (the 800x600 one ×0.8) and
-the 2 Nov mount values fit. **Do not forget the two colour parameters**: at the default
-`Saturation` 1.0 this mode gives a faded yellow (S ≈ 61) and the robot loses the lane in the
-bright bends; at the default `ExposureValue` 0 the yellow clips to white by the black panel after
+arrive 0.07 s after their stamp instead of 0.45-1.0 s at 800x600. 640x480 shows almost the same
+view as 800x600 (about 1 % less sensor area), so the launch file's default calibration
+`tb3_camera_640x480.yaml` (the 800x600 one ×0.8) and the 2 Nov mount values fit.
+**Do not forget the two colour parameters**: at the default `Saturation` 1.0 this mode gives a
+faded yellow (S ≈ 61) and the robot loses the lane in the bright bends; at the default `ExposureValue` 0 the yellow clips to white by the black panel after
 the tunnel. Both can be set live: `ros2 param set /camera Saturation 1.5`,
 `ros2 param set /camera ExposureValue -1.0`. The detector refuses any other image size
 (`image WxH does not match the camera model`); for 800x600 (old bags) add
@@ -139,7 +140,10 @@ keeps working (it then uses the arrival time). Better to sync them anyway: ask f
 
 Drive one or two laps by hand while recording:
 ```bash
-tools/record_bag.sh teleop_lap          # terminal 1 (Ctrl-C to stop)
+# terminal 1 (Ctrl-C to stop); the same command records every run, with another name
+mkdir -p ~/autorace_bags && ros2 bag record -o ~/autorace_bags/$(date +%Y%m%d_%H%M%S)_teleop_lap \
+    /camera/image_raw/compressed /camera/camera_info /scan /odom /tf /tf_static /cmd_vel \
+    /joint_states /lane /lane/path /control/state /control/target
 ros2 run turtlebot3_teleop teleop_keyboard   # terminal 2
 ```
 Saved in `~/autorace_bags/<date>_teleop_lap/`. If the lights can be switched, record both.
@@ -153,7 +157,7 @@ At home: `ros2 bag play <folder> --loop` + detection (step 5) = tuning without t
 2. Put the robot on a **long straight** part, in the middle of the lane, pointing along it.
 3. Run:
    ```bash
-   python3 tools/mount_check.py --grab /camera/image_raw/compressed \
+   python3 mount_check.py --grab /camera/image_raw/compressed \
        --lane-width <measured> --mount-x <measured> --mount-z <measured> --out ~/mount
    ```
    It prints `mount_pitch` and `mount_z` and writes two check images:
@@ -211,7 +215,7 @@ The robot stops by itself if something is < 0.20 m in front (lidar) or the lane 
    `v_max:=0.22 a_lat:=0.20`; on the real robot it is the end point, not the start.)
 
 Count the line crossings and time each lap; record each setting with
-`tools/record_bag.sh <name>` and write it in the lab notes. Start the bag in a terminal that
+the bag command of step 3 (with the setting as name) and write it in the lab notes. Start the bag in a terminal that
 sourced `install/setup.bash`, otherwise `/lane` (our own message type) is not recorded.
 
 **Speed (10 Nov):** on this track the lap time is set by `a_lat`, not by `v_max` (see "What we

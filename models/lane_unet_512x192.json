@@ -1,0 +1,28 @@
+{
+  "size": [
+    512,
+    192
+  ],
+  "crop_top": 0.5,
+  "classes": [
+    "background",
+    "white_line",
+    "yellow_line"
+  ],
+  "encoder": "resnet18",
+  "epoch": 22,
+  "checkpoint": "results/part2_train/resnet18_run2_512/best.pt",
+  "val": {
+    "white_iou": 0.6677,
+    "white_dice": 0.8007,
+    "white_prec": 0.8465,
+    "white_rec": 0.7596,
+    "yellow_iou": 0.7045,
+    "yellow_dice": 0.8266,
+    "yellow_prec": 0.7948,
+    "yellow_rec": 0.8611,
+    "mean_iou": 0.6861,
+    "mean_dice": 0.8137,
+    "pixel_acc": 0.9753
+  }
+}

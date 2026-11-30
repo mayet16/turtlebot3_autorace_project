@@ -377,9 +377,10 @@ class LaneDetector:
         return None
 
     # 3. centre
-    def detect(self, top_bgr):
+    def detect(self, top_bgr, masks=None):
+        """Lane from the top view; masks: white / yellow masks from elsewhere (Part II U-Net)."""
         r = LaneResult()
-        r.masks = self.masks(top_bgr)
+        r.masks = self.masks(top_bgr) if masks is None else masks
         r.yellow = self.find_line('yellow', r.masks['yellow'])
         r.white = self.find_line('white', r.masks['white'])
         half = self.p.lane_width / 2

@@ -1,12 +1,13 @@
 # AutoRace dataset (from the professor, for Part II)
 
 Source: message from the professor to the M2 class (24 Oct 2026); zip link on the university
-cloud (cloud.ube.fr, link in the course message). Downloaded and extracted by Mayet (27 Oct) to
-`Robotics Project/turtlebot3_autorace_dataset/` (course folder, not in git).
+cloud (cloud.ube.fr, link in the course message). Unlabelled set downloaded 27 Oct
+(`Robotics Project/other docs/turtlebot3_autorace_dataset_unlabeled/`, course folder, not in git);
+the set labelled by the class arrived on 23 Nov (see "Labelled set" below).
 
 ## Content
 - About 340 real TurtleBot3 camera images of the AutoRace track (the spreadsheet counts 371),
-  reduced from the camera stream. **They are not labelled.**
+  reduced from the camera stream, labelled by the class (polygons, 2 classes).
 - Acquisition conditions, visible in the folder names:
   | Factor | Values |
   |---|---|
@@ -41,11 +42,44 @@ cloud (cloud.ube.fr, link in the course message). Downloaded and extracted by Ma
 | Haroon | validation | `tb3_autorace_circle_lights_off_inverse` (4), `circle_lights_on` (5), `circle_lights_on_inverse` (5), `lights_off_inverse` (6), `lights_on_inverse` (5) | 25 |
 
 Status (28 Oct 2026): **Mayet's 22 train images done** (`seg/*.json`, 50 polygons in total,
-`tools/check_labels.py` passes; far thin lines added in 000021–23, the far yellow piece in 000004
-redone). Haroon's 25 validation images: not yet checked. `track` not labelled (no class decision).
+label check passes; far thin lines added in 000021–23, the far yellow piece in 000004
+redone). Haroon's 25 validation images: delivered, lines correct (some extra polygons, see "Labelled
+set"). Class decision: no `track`.
+
+## Labelled set (23 Nov 2026)
+Zip `Robotics Project/turtlebot3_autorace_dataset_to_fill.zip` (kept as received), unzipped next to it
+and fixed in place: `<split>/images/<folder>/*.png`, `<split>/labels/<folder>/*.json`.
+**334 images, all labelled** (train 229, validation 61, test 44); **2 classes: `white_line`,
+`yellow_line`** (no `track`). Line pixels: white ~1.4 %, yellow ~1.9 % of an image.
+
+Fixes made after the review of all labels (contact sheets + colour check of every polygon):
+- 39 images missing from the zip (their labels present) copied from the unlabelled set;
+  38 label files moved out of `seg/` subfolders (one layout).
+- Label names unified (`White_Line`, `White_line`, `white` → `white_line`; `Yellow_Line`, `Yellow` →
+  `yellow_line`); `track` polygons removed (only some folders had them).
+- Test split: `bag_lights_on_2/000002` and `000008` carried the labels of
+  `circle_ground_lights_off/000002` / `000008` (drawn on the wrong image) → relabelled;
+  `circle_ground_lights_on_inverse/000005`: the yellow polygon also covered the white line → corrected.
+- Two missed line pieces at the image edge added (train `bag_lights_off/000019`,
+  `circle_ground_lights_on/000017`).
+- Train `lights_on_inverse` (20 images) has one-channel PNG masks instead of JSON (1 yellow, 2 white):
+  used directly.
+- Left as they are: some extra `white_line` polygons on an ArUco marker / wall foot in 5 validation
+  folders, tiny far line pieces, distant lines labelled by some labellers only.
+
+Our converter `prepare_dataset.py <dataset folder>` writes the training pairs to
+`datasets/autorace_seg/` (not in git): `<split>/images|masks/<folder>__<n>.png` (palette PNG masks:
+0 background, 1 white_line, 2 yellow_line, 255 ignore = pixels in both classes; read with PIL),
+`index.csv` (conditions per image: lights, track, ground, inverse, bag; label source; class shares)
+and `sheet_<split>.jpg` for checking.
+With `--crop 0.5` it writes the same pairs cropped to the region of interest of the DL input to
+`datasets/autorace_seg_crop/`: the bottom half of the frame, full width (800x300 here, 640x240 for our
+640x480 camera), the same crop for the images and the masks; `crop.json` records it. The crop cuts
+0.06 % of the label pixels on average (5.8 % at most, far line pieces only); the lines then cover
+2.8 % (white) and 3.8 % (yellow) of the pixels instead of 1.4 / 1.9 %.
 
 ## Review of the images (27 Oct 2026, all 334 viewed)
-- **Counts on disk:** 334 PNG, 800 × 600, no labels yet (no `seg/` folders): train 229,
+- **Counts on disk:** 334 PNG, 800 × 600 (no labels at the time): train 229,
   validation 61, test 44 (the sheet's 249 / 61 / 61 were estimates). 13 folders in each split.
 - **What is in them:** the real arena seen by the TB3 camera (wide angle, strong barrel
   distortion, low and level): black floor, white and yellow lane lines, black walls 0.3 m high

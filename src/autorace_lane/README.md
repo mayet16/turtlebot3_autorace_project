@@ -87,25 +87,13 @@ the camera sees it. Offset/heading "at the robot" are extrapolated into the area
 cannot see; in the 25 cm-radius corners they can be wrong even when the detection is right,
 so they are only informative.
 
-### Lane optimisation tools (`tools/` of the workspace)
+### Real robot (T10/T11, guide: `docs/lab_notes/REAL_ROBOT_GUIDE.md`)
+Recording a run: compressed camera, lidar, odometry, TF and our lane topics to `~/autorace_bags/`:
 ```bash
-tools/lane_bench.sh <label> [lane_following args, e.g. v_max:=0.22 a_lat:=0.20]
-python3 tools/lane_offline.py results/lane_sets/s1_raw [name=value ...] [--perturb gain 0.5]
+mkdir -p ~/autorace_bags && ros2 bag record -o ~/autorace_bags/$(date +%Y%m%d_%H%M%S)_<name> \
+    /camera/image_raw/compressed /camera/camera_info /scan /odom /tf /tf_static /cmd_vel \
+    /joint_states /lane /lane/path /control/state /control/target
 ```
-`lane_bench.sh`: detection on 100 random poses + closed loop from B and through the S-curve,
-one row per run in `results/lane_bench/history.csv` (`SKIP_DET=1`: closed loop only).
-`lane_offline.py`: re-runs the detector on images saved by `lane_benchmark -p save_raw:=true`
-(seconds instead of a sim run; lighting/camera perturbations for robustness checks).
-
-### Real robot tools (T10/T11, guide: `docs/lab_notes/REAL_ROBOT_GUIDE.md`)
-```bash
-python3 tools/mount_check.py --grab /camera/image_raw/compressed --lane-width 0.22 --mount-z 0.10
-tools/record_bag.sh <name>
-```
-`mount_check.py`: camera tilt (`mount_pitch`) from the vanishing point of the two lines of a
-straight lane, and height (`mount_z`) from the measured lane width; writes a bird's-eye check
-image. Sim check: pitch error ≤ 0.02 rad, height ± 1 mm on a straight.
-`record_bag.sh`: compressed camera, lidar, odometry, TF and our lane topics to `~/autorace_bags/`.
 The lane follower uses the arrival time instead of the image stamp when the two differ by more
 than `max_clock_skew` (0.5 s): robot and lab PC clocks not synchronised.
 

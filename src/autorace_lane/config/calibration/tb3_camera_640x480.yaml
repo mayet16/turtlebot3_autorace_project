@@ -1,6 +1,7 @@
 # Lab camera at 640x480 (9 Nov 2026): the 800x600 calibration (tb3_camera_800x600.yaml) scaled by 0.8:
 # fx, fy x 0.8, c' = (c + 0.5) * 0.8 - 0.5, distortion unchanged (normalised coordinates).
-# Valid because 640x480 uses the full sensor like 800x600 (camera_ros ScalerCrop [16, 0, 2560, 1920]);
+# 640x480 reads 2560x1920 of the sensor (camera_ros ScalerCrop [16, 0, 2560, 1920]), 800x600 the full
+# 2592x1944, so the scaling is accurate to about 1 %;
 # mount_check at 640x480 with this file: pitch -0.018 / z 0.125 (800x600 the same day: -0.024 / 0.122).
 # (400x300 on 2 Nov was another sensor area: scaling did not fit there.)
 image_width: 640
