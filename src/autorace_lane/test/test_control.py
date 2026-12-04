@@ -33,6 +33,16 @@ def test_path_curvature():
     assert max_path_curvature(arc(0.25), 0.45) == pytest.approx(4.0, rel=0.1)
 
 
+def test_circle_curvature_ignores_a_kink():
+    # a true arc is measured the same way; a fold (one point 6 mm back along a straight path)
+    # is a sharp bend for the Part I measure but not for the 3-point circle
+    assert max_path_curvature(arc(0.25), 0.45, circle=0.08) == pytest.approx(4.0, rel=0.05)
+    kinked = straight()
+    kinked[10, 0] = kinked[9, 0] - 0.006
+    assert max_path_curvature(kinked, 0.45) > 10.0
+    assert max_path_curvature(kinked, 0.45, circle=0.08) < 1.0
+
+
 def test_slows_down_before_a_curve():
     p = ControlParams(v_max=0.2, a_lat=0.04, accel=100, w_accel=100)
     fast, slow = LaneController(p), LaneController(p)

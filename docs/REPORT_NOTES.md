@@ -121,6 +121,8 @@ hue / saturation / brightness, contrast, noise, blur). Laptop CPU, 16 threads: 1
   val_worst.jpg: image | label | prediction | green agree, red model only, blue label only).
 
 Why a ResNet-18 encoder (question from the progress presentation, 30 Nov):
+- Measured against a deeper encoder (ResNet-34, same training, 1 Dec): no better on the test split, 1.4x
+  slower; see "Part II: encoder comparison" below.
 - Pretrained on ImageNet: with only 229 training images, a network trained from scratch would overfit;
   the pretrained encoder already knows edges and colours and learns our lines in 10-15 epochs.
 - Smallest standard ResNet (about 11 M encoder parameters): the whole U-Net runs in 25-38 ms per frame
@@ -128,8 +130,10 @@ Why a ResNet-18 encoder (question from the progress presentation, 30 Nov):
 - Its stages give features at 1/2 to 1/32 of the input size; the U-Net skip connections join them, so
   thin lines keep their exact position while the deep layers still tell a wall from a white line.
 - Good enough: test mean IoU 0.783 vs 0.645 classic, lane never lost on the robot; the speed limit is the
-  controller, not the network. Only two input sizes were compared (320x128: 0.754, 512x192: 0.783);
-  other encoders (MobileNet smaller / faster, ResNet-34 larger) were not tested.
+  controller, not the network (the queue delay and false bends found on 1 Dec are fixed in the
+  node / controller, see "bend speed from the bags"). Two input sizes (320x128: 0.754, 512x192: 0.783)
+  and two encoders were compared (ResNet-34: 0.768, 1.4x slower, 1 Dec); a smaller / faster encoder
+  (MobileNet) was not tested.
 
 ### Part II: run 2 and the test comparison, U-Net vs Part I classic (23 Nov 2026)
 
@@ -202,7 +206,121 @@ Checks:
 
 - The U-Net masks in the top view give the same lane width as the colour masks (real 0.28 m), so the
   warp of the scores into the bird's-eye view is right. This demo bag is an easy one for the classic
-  detector (the lane was never lost); the harder bags are P2.5.
+  detector (the lane was never lost); the comparison in hard conditions is the robot itself
+  (30 Nov, lights on and off) and P2.5 below.
 - With ONNX Runtime both models keep up with the camera on the laptop; with `cv2.dnn` only the
   320x128 model does. The lab PC is measured on 30 Nov (P2.6).
 - Files (not in git): `models/lane_unet_{512x192,320x128}.onnx` + `.json`.
+
+## Part II: classic vs U-Net on the same frames, lights on and off (P2.5, 1 Dec)
+
+Method: the two 30 Nov bags at the best setting (U-Net driving, 0.22 / 0.12), lights on
+(`20261130_100319_dl_3laps_022_alat012_claude`) and ceiling lights off
+(`20261130_105635_dl_3laps_022_alat012_lightsoff`). Every camera image goes offline through the
+bird's-eye view and both detectors (each with its own previous-frame state, as in the node);
+tool `autorace_notes/tools/bag_compare.py` (not in git). Caveat: the frames follow the path the
+U-Net drove (on the robot, classic failed on these settings, see 30 Nov).
+
+| Bag | Frames | Detector | Both lines | Yellow only | White only | No lane | Width (median) |
+|---|---|---|---|---|---|---|---|
+| lights on | 5448 | classic | 28.9 % | 49.7 % | 19.7 % | 1.6 % | 0.286 m |
+| lights on | 5448 | **U-Net** | **38.1 %** | 40.8 % | 21.1 % | **0.0 %** | 0.286 m |
+| lights off | 5380 | classic | 10.2 % | 54.0 % | 7.5 % | **28.3 %** | 0.285 m |
+| lights off | 5380 | **U-Net** | **44.8 %** | 39.6 % | 15.7 % | **0.0 %** | 0.283 m |
+
+- No frame where classic finds a lane and the U-Net does not; frames where only the U-Net does: 87
+  (lights on), 1525 (lights off).
+- With the lights off the U-Net sees both lines more often than with the lights on (44.8 vs 38.1 %);
+  classic loses the lane in more than a quarter of the frames. This matches the robot runs: U-Net
+  3 clean laps at 0.22 / 0.12 with the lights off, classic failed even at 0.16 / 0.06.
+
+## Part II: bend speed from the bags (1 Dec)
+
+Question: what limits the speed in the bends at the best setting (U-Net, 0.22 / 0.12, 30 Nov), and
+what can be changed without the robot. Data: bag `20261130_100319_dl_3laps_022_alat012_claude`
+(3 clean laps). Tools (not in git, `autorace_notes/tools/`): `bag_latency.py`, and a lap
+simulator in the notes (lane-centre map built from the bag's detections and odometry, unicycle
+robot with the measured delays, `control.py` unchanged).
+
+1. Delay camera → lane message (bag stamps; recording PC clock):
+
+| Stage | U-Net (30 Nov) | Classic (30 Nov, 16 Nov) |
+|---|---|---|
+| camera stamp → image on the PC (camera + Wi-Fi) | 66 ms | 60-67 ms |
+| image on the PC → lane message (queue + processing) | **189 ms** | 12 ms |
+| total | **256 ms** | 73-79 ms |
+
+   The U-Net node needs ~42 ms per frame on the lab PC, the camera sends one every 33 ms; the
+   subscription kept 5 images (ROS sensor-data default), so it was always full: 5 newer images
+   were waiting at every lane message, each image waited ~150 ms. Fix: parameter `image_queue`
+   (birdseye / lane_detector nodes), default 1 = always the newest image. Bag replay on the laptop
+   with the speed of the lab PC (4 threads, 46-49 ms/frame): image → lane message 196 ms with
+   queue 5 (lab: 189 ms), **63 ms with queue 1** (same lane statuses). Expected on the robot:
+   camera → lane ~130 ms instead of 256 ms.
+2. False sharp bends in the speed planner. The speed is v = min(v_max, sqrt(a_lat / κ_path)),
+   κ_path = largest curvature of the path ahead (turn between path directions 10 cm apart).
+   On the detected paths of the bag κ_path was 5.2 1/m (median) and 20.6 1/m (90 %), the track
+   itself (map) 4.0 / 4.7 1/m: in 10 % of the frames the robot slowed to ≤ 0.076 m/s for bends
+   that are not there. Cause: single-line paths (63 % of the frames) are the line shifted 14 cm
+   sideways; the direction at each point came from its two neighbours, so a few mm of noise in
+   the walked line turned it by several degrees and the 14 cm lever moved the point 1-3 cm, often
+   backwards (a fold): 49 % of the single-line paths had κ_path > 10 1/m. Two fixes (parameters,
+   off by default = Part I behaviour):
+   - `offset_span: 2` (lane_detector): line direction from the points ±2 steps (±4 cm) away;
+     single-line paths with κ_path > 10: 49 % → 16 %.
+   - `curvature_circle: 0.08` (lane_follower): κ from the circle through the path points 8 cm
+     before and after (exact on a true arc, a fold of a few mm hardly moves it).
+   Both on the bag's paths: κ_path 4.9 / 6.2 1/m (50 / 90 %), speed limit of the slowest 10 % of
+   the frames 0.076 → 0.139 m/s (track: 0.160).
+3. Where the robot leaves the centre (map from the detections, lap 1-3): median 1.1-1.3 cm, at most
+   5.8-8.2 cm to the left (yellow side) and 2.0-2.8 cm to the right. The large left deviations are
+   at the exits of right bends (the track is 43 % right bends): the robot turns in late and runs
+   wide. Robot response from the bag: odometry follows a turn-rate command after ~170 ms (incl.
+   ~66 ms Wi-Fi back), the speed after ~0.3 s.
+4. Lap simulator (relative only: it reproduces the lap time trend but runs wide less than the robot,
+   ~3 cm vs 7 cm; perfect odometry). Line noise 1 mm so that its κ_path matches the bag:
+
+| Setting | Lap | Runs wide (max) |
+|---|---|---|
+| 30 Nov: queue 5, Part I bend measure, a_lat 0.12 | 40.7 s | 3.0 cm |
+| queue 1 | 40.0 s | 3.1 cm |
+| queue 1 + both bend fixes, a_lat 0.12 | 36.7 s (-8 %) | 3.4 cm |
+| queue 1 + both bend fixes, a_lat 0.10 | 39.7 s | 3.1 cm |
+| queue 1 + both bend fixes, a_lat 0.14 | 34.6 s | 3.2 cm |
+| queue 1 + both bend fixes, a_lat 0.12, `lookahead_gain` 0.3 | 37.0 s | **2.4 cm** |
+
+   Conclusion: the bend speed was limited by the speed planner reacting to false bends (and the
+   queue delay with the U-Net), not by the U-Net masks. With the fixes the same a_lat gives ~8 %
+   faster laps; a shorter look-ahead at speed (`lookahead_gain` 0.6 → 0.3) runs wide ~30 % less,
+   the margin needed to try a_lat 0.14 again. To be confirmed on the robot (7 Dec): only the
+   robot shows the real wall margin.
+
+## Part II: encoder comparison, ResNet-18 vs ResNet-34 (1 Dec)
+
+Method: run 3 = the U-Net of run 2 with a ResNet-34 encoder (torchvision, ImageNet weights; same
+channels per stage, 3-4-6-3 instead of 2-2-2-2 residual blocks), everything else identical: input
+512x192, 40 epochs, same loss, optimiser, augmentation and seed. Best epoch chosen on validation,
+then scored once on the test split with `evaluate_dl.py` (same regions and metrics as P2.3b), and
+the ONNX file timed with ONNX Runtime (laptop i7-13700HX, 8 threads, CPU otherwise idle).
+
+| | ResNet-18 (run 2, used) | ResNet-34 (run 3) |
+|---|---|---|
+| parameters (encoder) | 14.3 M (11.2 M) | 24.4 M (21.3 M) |
+| compute per frame | 8.1 GMAC | 11.7 GMAC |
+| training time per epoch (CPU) | 37 s | 50 s |
+| best epoch / validation mean IoU (Dice) | 22 / 0.686 (0.814) | 20 / 0.691 (0.817) |
+| **test, bird's-eye view, mean IoU** | **0.783** | 0.768 |
+| test, lights off / on | **0.739** / **0.837** | 0.735 / 0.809 |
+| test, whole crop, mean IoU (Dice) | **0.822** (0.902) | 0.812 (0.896) |
+| ONNX Runtime per frame, 8 / 4 threads | **17.2** / 30.9 ms | 24.7 / 44.9 ms |
+
+- The deeper encoder is not better: +0.005 on validation (61 images, within the run-to-run
+  spread), -0.015 on the test split (view region), lower in both lighting conditions.
+  With 229 training images the extra capacity does not help; both overfit after ~20 epochs.
+- It costs 1.4x the time per frame. On the lab PC ResNet-18 already took ~42 ms per frame with lines
+  in view (above the 33 ms between camera images); ResNet-34 would take ~60 ms (~17 lane messages/s).
+- Choice: ResNet-18: same or better accuracy, 40 % less compute, the only one of the two that is close
+  to real time on the lab PC CPU. Not driven on the robot.
+- Files (not in git): `results/part2_train/resnet34_run3_512/`, `results/part2_eval/resnet34_run3_512/`,
+  `models/lane_unet_r34_512x192.onnx`.
+

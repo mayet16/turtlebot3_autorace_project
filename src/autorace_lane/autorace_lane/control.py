@@ -41,6 +41,8 @@ class ControlParams:
     lookahead_curve_gain: float = 0.25  # m, c: Ld = (L0 + k v) / (1 + c kappa_path)
     lookahead_max: float = 0.45
     preview: float = 0.45          # m of path checked for curves ahead
+    # m; 0 = Part I bend measure, 0.08 = 3-point circle (ignores kinks, max_path_curvature)
+    curvature_circle: float = 0.0
     min_path: float = 0.10         # m, shorter paths are not followed
     memory_time: float = 0.8       # s, drive on the remembered path when the lane is lost
     memory_speed: float = 0.5      # speed factor on the remembered path
@@ -75,10 +77,19 @@ def pursuit_curvature(target):
     return 2.0 * y / max(x * x + y * y, 1e-6)
 
 
-def max_path_curvature(path, preview, window=0.10):
-    """Return the largest |curvature| in the first `preview` metres (turn per arc length)."""
+def max_path_curvature(path, preview, window=0.10, circle=0.0):
+    """Return the largest |curvature| in the first `preview` metres (turn per arc length).
+
+    circle = 0: turn between path directions `window` apart (Part I). One kink in the
+    detected path (a fold of a few mm) reads as a 5 cm radius here, so the robot slowed down
+    for bends that are not there (30 Nov bag: 90th percentile 20.6 1/m, track 4.7 1/m).
+    circle > 0: circle through the path points at s - circle, s, s + circle (path resampled
+    every 1 cm): exact on a true arc, a fold of a few mm hardly moves it (bag: 6.2 1/m).
+    """
     if len(path) < 3:
         return 0.0
+    if circle > 0:
+        return circle_path_curvature(path, preview, circle)
     seg = np.diff(path, axis=0)
     seg_len = np.linalg.norm(seg, axis=1)
     s = np.concatenate([[0.0], np.cumsum(seg_len)])
@@ -92,6 +103,26 @@ def max_path_curvature(path, preview, window=0.10):
         if j < len(s_mid) and s_mid[j] - s_mid[i] > 0.5 * window:
             best = max(best, abs(angle[j] - angle[i]) / (s_mid[j] - s_mid[i]))
     return best
+
+
+def circle_path_curvature(path, preview, half):
+    """Largest curvature of the circles through points half before and after each point."""
+    seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    half = min(half, s[-1] / 2.5)                 # short paths: a smaller circle
+    if half < 0.02:
+        return 0.0
+    q = np.arange(0.0, s[-1], 0.01)
+    p = np.stack([np.interp(q, s, path[:, 0]), np.interp(q, s, path[:, 1])], axis=1)
+    h = int(round(half / 0.01))
+    keep = q[h:len(q) - h] <= preview
+    if not keep.any():
+        return 0.0
+    a, b, c = p[:len(p) - 2 * h][keep], p[h:len(p) - h][keep], p[2 * h:][keep]
+    ab, bc, ca = (np.linalg.norm(b - a, axis=1), np.linalg.norm(c - b, axis=1),
+                  np.linalg.norm(a - c, axis=1))
+    cross = np.abs((b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0])
+    return float((2 * cross / np.maximum(ab * bc * ca, 1e-9)).max())
 
 
 def rate_limit(previous, wanted, max_rate, dt):
@@ -137,7 +168,8 @@ class LaneController:
             path = to_robot(self.memory, robot_pose)
             path = path[path[:, 0] > -0.05]               # parts already behind are dropped
             if path_length(path) >= self.p.min_path:
-                kappa_path = max_path_curvature(path, self.p.preview)
+                kappa_path = max_path_curvature(path, self.p.preview,
+                                                circle=self.p.curvature_circle)
                 ld = (self.p.lookahead + self.p.lookahead_gain * self.v) / (
                     1 + self.p.lookahead_curve_gain * kappa_path)
                 ld = np.clip(ld, self.p.lookahead_min, self.p.lookahead_max)

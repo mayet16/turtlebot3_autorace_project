@@ -26,7 +26,7 @@ import rclpy
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import qos_profile_sensor_data, QoSProfile
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 import tf2_ros
@@ -54,6 +54,10 @@ class BirdsEyeNode(Node):
             ('mount_x', 0.076), ('mount_y', 0.0), ('mount_z', 0.093), ('mount_pitch', 0.0),
             ('x_min', 0.10), ('x_max', 0.80), ('y_half', 0.40), ('resolution', 0.005),
             ('publish_debug', True),
+            # images waiting for processing: 1 = always the newest image. With 5 (the sensor-data
+            # default) a detector slower than the camera (U-Net 42 ms/frame vs 33 ms between
+            # images) works on images ~150 ms old (30 Nov bag: 256 ms camera -> lane message)
+            ('image_queue', 1),
         ])
         self.p = lambda name: self.get_parameter(name).value
         self.bridge = CvBridge()
@@ -67,8 +71,10 @@ class BirdsEyeNode(Node):
             self.create_subscription(CameraInfo, self.p('camera_info_topic'), self.on_camera_info,
                                      qos_profile_sensor_data)
         image_type = CompressedImage if self.p('compressed') else Image
-        self.create_subscription(image_type, self.p('image_topic'), self.on_image,
-                                 qos_profile_sensor_data)
+        image_qos = QoSProfile(depth=self.p('image_queue'),
+                               reliability=qos_profile_sensor_data.reliability,
+                               history=qos_profile_sensor_data.history)
+        self.create_subscription(image_type, self.p('image_topic'), self.on_image, image_qos)
         self.image_pub = self.create_publisher(Image, 'birdseye/image', 1)
         self.debug_pub = self.create_publisher(Image, 'birdseye/debug', 1)
 

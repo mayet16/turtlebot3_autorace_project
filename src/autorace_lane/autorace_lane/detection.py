@@ -70,6 +70,8 @@ class LaneParams:
     fit_length: float = 0.15               # m of centre path for the straight-line fit
     straight_curvature: float = 0.5        # 1/m, below: lane treated as straight
     curvature_length: float = 0.30         # m of centre path used for the curvature
+    # line direction over +-span points for the centre shift (1 = Part I, 2 = smoother)
+    offset_span: int = 1
 
 
 @dataclass
@@ -98,11 +100,21 @@ def resample(path, step):
     return np.stack([np.interp(t, s, path[:, 0]), np.interp(t, s, path[:, 1])], axis=1)
 
 
-def offset_path(line, distance):
-    """Shift a polyline sideways: distance > 0 = to the left of the walking direction."""
+def offset_path(line, distance, span=1):
+    """Shift a polyline sideways: distance > 0 = to the left of the walking direction.
+
+    The direction at each point is taken from the points span steps before and after it.
+    span 1 (Part I): a few mm of noise in the walked line turn the direction by several degrees,
+    which the 14 cm lever moves the shifted point by 1-3 cm: folds and false sharp bends in
+    single-line centre paths (30 Nov bag: half of them). span 2 smooths this (offset_span).
+    """
     if line is None or len(line) < 2:
         return None
-    tangent = np.gradient(line, axis=0)
+    if span > 1:
+        i = np.arange(len(line))
+        tangent = line[np.minimum(i + span, len(line) - 1)] - line[np.maximum(i - span, 0)]
+    else:
+        tangent = np.gradient(line, axis=0)
     tangent /= np.linalg.norm(tangent, axis=1, keepdims=True) + 1e-9
     return line + distance * np.stack([-tangent[:, 1], tangent[:, 0]], axis=1)
 
@@ -386,9 +398,11 @@ class LaneDetector:
         half = self.p.lane_width / 2
         paths = {}
         if r.yellow is not None:
-            paths['yellow'] = resample(offset_path(r.yellow, -half), self.p.step)
+            paths['yellow'] = resample(offset_path(r.yellow, -half, self.p.offset_span),
+                                       self.p.step)
         if r.white is not None:
-            paths['white'] = resample(offset_path(r.white, half), self.p.step)
+            paths['white'] = resample(offset_path(r.white, half, self.p.offset_span),
+                                      self.p.step)
         self.lost = not paths
         if not paths:
             return r

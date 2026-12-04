@@ -66,6 +66,9 @@ Method (`detection.py`; parameters in `config/lane.yaml`, all can be changed liv
    (`two_way`, `orient_lines`, `side_margin`): in tight bends a line crosses the view sideways,
    and walked the wrong way the centre would land on the neighbouring road (lane optimisation,
    28 Oct: S-curve 3 → 0 line crossings).
+   `offset_span: 2` takes the line direction for this shift from the points ±4 cm away instead of
+   the neighbours: a few mm of noise in a walked line no longer folds the centre path (1 Dec, off
+   by default).
 4. **Optional white balance** (`white_balance: true`): grey-world on the floor pixels, for a
    camera with a colour cast (keeps the white lines unsaturated).
 
@@ -114,12 +117,15 @@ Method (`control.py`; parameters in `config/control.yaml`):
   cutting) and longer when faster (stable). Turn rate `ω = v · 2y/Ld²`.
 - **Speed:** `v = min(v_max, √(a_lat/κ_path), ω_max/|κ|)`, using the sharpest curve in the next
   45 cm, so the robot slows down *before* a curve. It is lower when the detection confidence is
-  low, and the acceleration is limited.
+  low, and the acceleration is limited. `curvature_circle: 0.08` measures the curve with the circle
+  through path points 8 cm apart, so a kink in the detected path is not taken for a sharp bend
+  (1 Dec, off by default; see docs/REPORT_NOTES.md "bend speed from the bags").
 - **Path memory in the odom frame:**
   - The camera does not see the floor right in front of the robot, so the path seen a moment
     ago is joined in front of the new one. This gives pure pursuit a near target in tight curves.
   - Commands are computed at 20 Hz from the current robot pose, which compensates the camera
-    delay.
+    delay. The detector keeps only the newest camera image (`image_queue: 1`), so a detector
+    slower than the camera (U-Net) does not work on old images.
   - If the lane is lost, the robot drives on the remembered path for 0.8 s at half speed, then
     stops.
 - **Safety:** it stops while the lidar sees something closer than 20 cm in front (±20°)

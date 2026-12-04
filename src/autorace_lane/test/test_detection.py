@@ -1,6 +1,7 @@
 """Lane detection on synthetic top views with a known answer."""
 from autorace_lane.birdseye import View
-from autorace_lane.detection import BOTH, circle_curvature, LaneDetector, LaneParams, LEFT, RIGHT
+from autorace_lane.detection import (BOTH, circle_curvature, LaneDetector, LaneParams, LEFT,
+                                     offset_path, RIGHT)
 import cv2
 import numpy as np
 import pytest
@@ -150,3 +151,17 @@ def test_white_balance_keeps_the_white_line_under_a_colour_cast():
     assert detect(warm, bev).status != BOTH                   # white line too saturated
     assert detect(warm, bev, white_balance=True).status == BOTH
     assert detect(img, bev, white_balance=True).status == BOTH
+
+
+def test_offset_span_smooths_a_noisy_line():
+    # straight line walked with a 3 mm wiggle (0, +3, 0, -3 mm): shifted 14 cm, the Part I
+    # offset (span 1) tilts the shift by ~8 deg and moves points ~2 cm along the path, so
+    # the centre path folds back on itself; span 2 keeps it going forward
+    x = np.arange(0.2, 0.7, 0.02)
+    wiggle = 0.003 * np.array([0, 1, 0, -1])[np.arange(len(x)) % 4]
+    line = np.stack([x, 0.14 + wiggle], 1)
+    one = offset_path(line, -0.14)
+    two = offset_path(line, -0.14, span=2)
+    assert np.diff(one[:, 0]).min() < 0
+    assert np.diff(two[:, 0]).min() > 0
+    assert np.abs(two[:, 1]).max() < 0.005
