@@ -41,8 +41,8 @@ class ControlParams:
     lookahead_curve_gain: float = 0.25  # m, c: Ld = (L0 + k v) / (1 + c kappa_path)
     lookahead_max: float = 0.45
     preview: float = 0.45          # m of path checked for curves ahead
-    # m; 0 = Part I bend measure, 0.08 = 3-point circle (ignores kinks, max_path_curvature)
-    curvature_circle: float = 0.0
+    # m; 0.08 = 3-point circle (ignores kinks, max_path_curvature); 0 = Part I demo bend measure
+    curvature_circle: float = 0.08
     min_path: float = 0.10         # m, shorter paths are not followed
     memory_time: float = 0.8       # s, drive on the remembered path when the lane is lost
     memory_speed: float = 0.5      # speed factor on the remembered path

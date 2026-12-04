@@ -6,21 +6,23 @@ and on the real robot.
 Team: Mayet Bekele Sharew, Mohamod Haroon han.
 
 - **Part I:** classic lane detection (no learning) and a pure-pursuit controller.
-- **Part II:** a deep-learning lane detector trained on the class-labelled AutoRace dataset
-  (planned; it will publish the same `Lane` message, so the controller stays unchanged).
+- **Part II:** a U-Net (ResNet-18 encoder) trained on the class-labelled AutoRace dataset gives
+  the line masks instead of the colour masks (`detector:=dl`); the rest of the pipeline and the
+  controller stay the same.
 
 ## Pipeline
 ```
 camera ──► bird's-eye view ──► lane detector ──► /lane ──► lane follower ──► /cmd_vel
-           (calibrated IPM)    (colour + contrast   (centre path,   (pure pursuit,
-                                masks, line fit)     confidence)     curve speed limit,
+           (calibrated IPM)    (colour masks or     (centre path,   (pure pursuit,
+                                U-Net, line fit)     confidence)     curve speed limit,
                                                                      path memory, lidar stop)
 ```
 - **Bird's-eye view:** inverse perspective mapping from the camera model (intrinsic
   calibration + mount pose), with the lens distortion undone in the same remap.
-- **Lane detector:** adaptive colour masks (local contrast plus hue/saturation) for the yellow
-  (left) and white (right) lines, line tracing and orientation, centre path from both lines or
-  from one line shifted by half a lane.
+- **Lane detector:** line masks for the yellow (left) and white (right) lines, from adaptive
+  colour masks (local contrast plus hue/saturation, Part I) or from the U-Net (Part II), then
+  line tracing and orientation, centre path from both lines or from one line shifted by half a
+  lane.
 - **Lane follower:** pure pursuit on the centre path, stored in the odometry frame so that the
   camera delay is compensated. Look-ahead `Ld = (L0 + k·v) / (1 + c·κ)`, speed
   `v = min(v_max, √(a_lat/κ), ω_max/|κ|)`, so the robot slows down before a bend. Short lane
@@ -34,7 +36,6 @@ src/
   autorace_sim/         AutoRace 2020 track for Gazebo Harmonic (ROS 2 Jazzy), camera presets
   autorace_dl/          Part II: U-Net lane masks (training, ONNX, lane_detector_dl node), evaluation vs Part I
 docs/                   report notes, real-robot guide and lab notes, figures, result summaries
-media/                  videos
 datasets/               Part II training data (not in git)
 ```
 
@@ -58,13 +59,12 @@ Real robot (lab PC, Humble; robot bringup and camera at **640x480, `Saturation` 
 `ExposureValue` -1.0** on the robot, see the guide step 1):
 ```bash
 ros2 launch autorace_lane lane_following.launch.py profile:=real drive:=false   # detection only
-ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.12    # demo setting
-ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.14 a_lat:=0.05   # fastest
-ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl   # Part II U-Net masks
+ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl v_max:=0.22 a_lat:=0.14  # Part II final
+ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.22 a_lat:=0.12  # classic detector
 ```
 `detector:=dl` needs the exported model in `~/autorace_ws/models/` (`model:=` to choose another
 one); see [src/autorace_dl/README.md](src/autorace_dl/README.md).
-Full procedure (start-up, mount check, tuning, speed steps):
+Start-up, build, final settings and troubleshooting:
 [docs/lab_notes/REAL_ROBOT_GUIDE.md](docs/lab_notes/REAL_ROBOT_GUIDE.md).
 
 ## Results
@@ -78,6 +78,9 @@ Full procedure (start-up, mount check, tuning, speed steps):
 | Real robot, 0.12 m/s (10 Nov) | 3 laps 99.8 / 103.5 / 101.9 s, no stop |
 | Real robot, faster | v_max 0.14 / a_lat 0.05: 2 laps 82.1 / 84.1 s; v_max 0.16 / a_lat 0.06: 1 lap 75.0 s; no lane loss in both, limited by a wall panel leaning into a sharp bend (lidar safety stop) |
 | Real robot, final demo, 0.16 / 0.06 | 3 laps 73.7 / 75.3 / 77.1 s, no stop, lane never lost, image delay 0.06 s (wall panel held in place) |
+| Part II, U-Net test images | mean IoU 0.783 (classic 0.645); ResNet-34 encoder 0.768 and 1.4× slower, so ResNet-18 |
+| Part II, real robot, U-Net 0.22 / 0.14 (4 Dec) | 3 laps 39.5 / 42.5 / 43.0 s, no stop, lane never lost (bend fixes `offset_span` 2, `curvature_circle` 0.08) |
+| Part II, real robot, classic | 0.22 / 0.12: 43.3 / 45.5 / 45.8 s; fails at 0.14; lights off: fails even at 0.16 / 0.06 (U-Net: 3 laps) |
 
 Details, numbers and figure paths: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md).
 

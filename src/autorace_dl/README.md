@@ -2,6 +2,9 @@
 
 Deep-learning lane detector and its evaluation against the Part I classic detector.
 
+- `prepare_dataset.py`: the labelled dataset (X-AnyLabeling polygons / PNG masks) → image / mask
+  pairs with class values, an index of the conditions and check sheets; `--crop 0.5` = the ROI crop
+  of the DL input (`docs/DATASET.md`).
 - `metrics.py`: segmentation metrics, the same code for both detectors: IoU, Dice, precision,
   recall per class (white_line, yellow_line) and mean, pixel accuracy; label 255 is ignored and the
   counts are summed over the images of a group.
@@ -28,6 +31,7 @@ Deep-learning lane detector and its evaluation against the Part I classic detect
   Started by `detector:=dl` in the `autorace_lane` launch files (`model:=`, `threads:=8`).
 
 ```bash
+ros2 run autorace_dl prepare_dataset <dataset folder> --crop 0.5   # -> datasets/autorace_seg_crop
 ros2 run autorace_dl baseline_classic        # ~/autorace_ws/datasets/autorace_seg -> results/part2_baseline
 # training needs PyTorch + torchvision (not part of ROS), e.g. in a venv:
 PYTHONPATH=src/autorace_dl python3 -m autorace_dl.train --epochs 40 --width 512 --height 192

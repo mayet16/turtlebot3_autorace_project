@@ -70,8 +70,8 @@ class LaneParams:
     fit_length: float = 0.15               # m of centre path for the straight-line fit
     straight_curvature: float = 0.5        # 1/m, below: lane treated as straight
     curvature_length: float = 0.30         # m of centre path used for the curvature
-    # line direction over +-span points for the centre shift (1 = Part I, 2 = smoother)
-    offset_span: int = 1
+    # line direction over +-span points for the centre shift (1 = Part I demo, 2 = since 4 Dec)
+    offset_span: int = 2
 
 
 @dataclass

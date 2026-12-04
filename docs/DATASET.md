@@ -67,7 +67,7 @@ Fixes made after the review of all labels (contact sheets + colour check of ever
 - Left as they are: some extra `white_line` polygons on an ArUco marker / wall foot in 5 validation
   folders, tiny far line pieces, distant lines labelled by some labellers only.
 
-Our converter `prepare_dataset.py <dataset folder>` writes the training pairs to
+Our converter `ros2 run autorace_dl prepare_dataset <dataset folder>` writes the training pairs to
 `datasets/autorace_seg/` (not in git): `<split>/images|masks/<folder>__<n>.png` (palette PNG masks:
 0 background, 1 white_line, 2 yellow_line, 255 ignore = pixels in both classes; read with PIL),
 `index.csv` (conditions per image: lights, track, ground, inverse, bag; label source; class shares)
@@ -100,17 +100,3 @@ With `--crop 0.5` it writes the same pairs cropped to the region of interest of 
   glossy floor reflections: label the lines only, not the reflections); 000027 and 000028 with an
   ArUco marker; 000021, 000022, 000029–000031 with a person; 000014–000016 with thin lines far
   away. Easy cases: 000009–000012, 000019, 000023, 000025.
-
-## What this means for our tasks
-- **T12:** use this dataset plus our own sim images (auto-labelled from the track texture, as in
-  `track_truth.py`) and arena recordings. Convert the X-AnyLabeling polygons to masks
-  (`white_line`, `yellow_line`, `track`) with a small script.
-- **T13:** the model must not assume that yellow is on the left (`inverse` folders). Segment the
-  classes; the side logic stays in the lane-centre step. Augment brightness heavily
-  (`lights_off`), and also the colours.
-- **T14:** report the results on the professor's **test split** (standard comparison), per
-  condition (lights on/off, circle/track, inverse), for both the classic detector (T05) and
-  the deep learning one. The classic detector can be scored on these images too, once they are
-  labelled.
-- **T10:** the images show what the real camera sees in the arena (exposure, blur), which helps
-  to tune the real profile before lab day.

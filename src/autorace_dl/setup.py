@@ -20,5 +20,6 @@ setup(
     entry_points={'console_scripts': [
         'baseline_classic = autorace_dl.baseline_classic:main',
         'lane_detector_dl = autorace_dl.lane_detector_dl_node:main',
+        'prepare_dataset = autorace_dl.prepare_dataset:main',
     ]},
 )

@@ -2,7 +2,7 @@
 
 Usage (PyTorch environment, from the workspace):
   PYTHONPATH=src/autorace_dl python3 -m autorace_dl.train [--epochs 100] [--encoder resnet18]
-Data: datasets/autorace_seg_crop (prepare_dataset.py --crop 0.5), splits train / val; the test
+Data: datasets/autorace_seg_crop (`prepare_dataset --crop 0.5`), splits train / val; the test
 split is not touched here (scored once, P2.3b).
 Loss: cross-entropy with class weights (1 / sqrt(pixel share), background = 1), label 255 ignored,
 plus Dice loss of the two line classes. Adam, encoder learning rate 10x lower than the decoder

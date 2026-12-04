@@ -34,4 +34,4 @@ pi_cam_rect:
   x: 0.076
   y: 0.0
   z: 0.093
-  pitch: 0.0       # TODO T10: measure the tilt of the camera on the lab robot
+  pitch: 0.0       # sim results T05/T06 use 0; the lab robot is -0.070 (autorace_lane config/real.yaml)

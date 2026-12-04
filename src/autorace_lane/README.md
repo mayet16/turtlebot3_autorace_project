@@ -67,8 +67,8 @@ Method (`detection.py`; parameters in `config/lane.yaml`, all can be changed liv
    and walked the wrong way the centre would land on the neighbouring road (lane optimisation,
    28 Oct: S-curve 3 → 0 line crossings).
    `offset_span: 2` takes the line direction for this shift from the points ±4 cm away instead of
-   the neighbours: a few mm of noise in a walked line no longer folds the centre path (1 Dec, off
-   by default).
+   the neighbours: a few mm of noise in a walked line no longer folds the centre path (default since
+   4 Dec; the Part I demo used 1).
 4. **Optional white balance** (`white_balance: true`): grey-world on the floor pixels, for a
    camera with a colour cast (keeps the white lines unsaturated).
 
@@ -90,7 +90,7 @@ the camera sees it. Offset/heading "at the robot" are extrapolated into the area
 cannot see; in the 25 cm-radius corners they can be wrong even when the detection is right,
 so they are only informative.
 
-### Real robot (T10/T11, guide: `docs/lab_notes/REAL_ROBOT_GUIDE.md`)
+### Real robot (guide: `docs/lab_notes/REAL_ROBOT_GUIDE.md`)
 Recording a run: compressed camera, lidar, odometry, TF and our lane topics to `~/autorace_bags/`:
 ```bash
 mkdir -p ~/autorace_bags && ros2 bag record -o ~/autorace_bags/$(date +%Y%m%d_%H%M%S)_<name> \
@@ -119,7 +119,7 @@ Method (`control.py`; parameters in `config/control.yaml`):
   45 cm, so the robot slows down *before* a curve. It is lower when the detection confidence is
   low, and the acceleration is limited. `curvature_circle: 0.08` measures the curve with the circle
   through path points 8 cm apart, so a kink in the detected path is not taken for a sharp bend
-  (1 Dec, off by default; see docs/REPORT_NOTES.md "bend speed from the bags").
+  (default since 4 Dec, the Part I demo used 0; see docs/REPORT_NOTES.md "bend speed from the bags").
 - **Path memory in the odom frame:**
   - The camera does not see the floor right in front of the robot, so the path seen a moment
     ago is joined in front of the new one. This gives pure pursuit a near target in tight curves.
