@@ -17,13 +17,11 @@ computer (Ubuntu 22.04, ROS 2 Humble). None of our code runs on the robot.
 | Classic thresholds | yellow / white contrast 20 / 30, `yellow_s_min` 60 (`config/real.yaml`) |
 | Follower (real) | `lookahead` 0.32, `fresh_age` 0.9 s, `memory_time` 1.5 s, `max_clock_skew` 1.5 s (`REAL_FOLLOWER`, `launch/lane_following.launch.py`) |
 | Lidar stop | 0.20 m within ±20° ahead, drive on when clear |
-| **Part II (U-Net)** | **`detector:=dl v_max:=0.22 a_lat:=0.14`: 3 laps 39.5 / 42.5 / 43.0 s, clean (4 Dec)** |
-| Part II classic | `v_max:=0.22 a_lat:=0.12`: 43.3 / 45.5 / 45.8 s (4 Dec); fails at 0.14 and with the lights off |
+| **Part II (U-Net)** | **`detector:=dl v_max:=0.22 a_lat:=0.12`: 3 laps 45.4 / 45.8 / 46.2 s, clean (7 Dec, final demo)**; `a_lat:=0.14` was clean on 4 Dec (39.5 / 42.5 / 43.0 s) but not on 7 Dec |
+| Part II classic | `v_max:=0.22 a_lat:=0.12`: 43.3 / 45.5 / 45.8 s (4 Dec), 46.7 / 45.6 / 46.1 s (7 Dec demo); fails at 0.14 and with the lights off |
 | Part I demo | classic, `v_max:=0.16 a_lat:=0.06`: 73.7 / 75.3 / 77.1 s (16 Nov, with `offset_span` 1 and `curvature_circle` 0, the defaults then) |
 
-Drive with the yellow line on the left. Battery above 11.5 V. Push the wall panels upright: a
-panel leaning into the track (left panel of the start straight, outer panel of the sharp right
-bend) triggers the lidar stop.
+Drive with the yellow line on the left. Battery above 11.5 V.
 
 ## 1. Start the robot and the camera [robot]
 
@@ -88,7 +86,7 @@ Push the robot along the track by hand: the text says `both` on straights and `w
 
 ```bash
 # Part II final setting
-ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl v_max:=0.22 a_lat:=0.14
+ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl v_max:=0.22 a_lat:=0.12
 # classic
 ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.22 a_lat:=0.12
 ```
@@ -97,7 +95,7 @@ Any parameter can be changed while it drives: `ros2 param set /lane_detector <na
 `ros2 param set /lane_follower <name> <value>`.
 
 Before each run: camera at ~30 Hz (Wi-Fi drops slow it to 9-25 Hz and the robot reacts late),
-battery above 11.5 V, the wall panels upright.
+battery above 11.5 V.
 
 ## 6. Demo video
 
@@ -114,7 +112,7 @@ The final setting, 3 clean laps in a row. Phone video of the robot, a screen rec
 | lane lost by the black panel after the tunnel, yellow almost white | `ros2 param set /camera ExposureValue -1.0` |
 | node prints `opencv`, not `onnxruntime` | `export PYTHONPATH=~/onnxruntime_py:$PYTHONPATH` in that terminal |
 | `autorace_dl` not found | build all packages (no `--packages-select`) |
-| robot stops, state `obstacle`, nothing on the track | a wall panel leans in (< 0.20 m within ±20°): push it back; or the lidar stopped (`ros2 topic hz /scan` empty): restart the bringup |
+| robot stops, state `obstacle`, nothing on the track | something is closer than 0.20 m within ±20° ahead; or the lidar stopped (`ros2 topic hz /scan` empty): restart the bringup |
 | robot stops, no `/odom`, `turtlebot3_node` gone | battery low: change it, restart the bringup |
 | `state: waiting for odom` | robot bringup not running |
 | state flips `following` / `memory`, robot slow | camera slow or late (Wi-Fi): `ros2 topic hz /camera/image_raw/compressed` |

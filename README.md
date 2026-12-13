@@ -1,9 +1,9 @@
 # TurtleBot3 AutoRace: camera-based lane following
 
 Final project of the Robotics Project course (M2 VIBOT, 2026). A TurtleBot3 Burger follows the
-lane of the AutoRace track using only its camera (lidar only as a safety stop), in simulation
+lane of the AutoRace track using only its camera (lidar only as a safety stop, so the robot does not collide and get damaged), in simulation
 and on the real robot.
-Team: Mayet Bekele Sharew, Mohamod Haroon han.
+Team: Mayet Bekele Sharew, M. Haroon Khan.
 
 - **Part I:** classic lane detection (no learning) and a pure-pursuit controller.
 - **Part II:** a U-Net (ResNet-18 encoder) trained on the class-labelled AutoRace dataset gives
@@ -59,30 +59,60 @@ Real robot (lab PC, Humble; robot bringup and camera at **640x480, `Saturation` 
 `ExposureValue` -1.0** on the robot, see the guide step 1):
 ```bash
 ros2 launch autorace_lane lane_following.launch.py profile:=real drive:=false   # detection only
-ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl v_max:=0.22 a_lat:=0.14  # Part II final
+ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl v_max:=0.22 a_lat:=0.12  # Part II final
 ros2 launch autorace_lane lane_following.launch.py profile:=real v_max:=0.22 a_lat:=0.12  # classic detector
 ```
 `detector:=dl` needs the exported model in `~/autorace_ws/models/` (`model:=` to choose another
-one); see [src/autorace_dl/README.md](src/autorace_dl/README.md).
+one); see [src/autorace_dl/README.md](src/autorace_dl/README.md) and the next section.
 Start-up, build, final settings and troubleshooting:
 [docs/lab_notes/REAL_ROBOT_GUIDE.md](docs/lab_notes/REAL_ROBOT_GUIDE.md).
+
+## U-Net model for Part II (not in the repository)
+The trained network is not included (`*.onnx` files are not in git). `detector:=dl` loads
+`~/autorace_ws/models/lane_unet_512x192.onnx` (plus the `.json` with its input size, written next to
+it by the export). To create it:
+1. **Dataset:** the class-labelled AutoRace dataset (polygons `white_line` / `yellow_line`, see
+   [docs/DATASET.md](docs/DATASET.md)), converted to image / mask pairs and cropped to the bottom half:
+   ```bash
+   ros2 run autorace_dl prepare_dataset <dataset folder> --crop 0.5   # -> datasets/autorace_seg_crop
+   ```
+2. **Training** needs PyTorch and torchvision (not part of ROS), e.g. in a virtual environment
+   (`pip install torch torchvision opencv-python numpy pillow matplotlib onnx`). Our final model: ResNet-18 encoder,
+   512x192 input, 40 epochs (about 25 min on a 16-thread CPU):
+   ```bash
+   PYTHONPATH=src/autorace_dl python3 -m autorace_dl.train --epochs 40 --width 512 --height 192
+   ```
+3. **Export to ONNX** for the ROS node (PyTorch environment, ROS sourced):
+   ```bash
+   PYTHONPATH=src/autorace_dl:$PYTHONPATH python3 -m autorace_dl.export_onnx \
+       results/part2_train/<run>/best.pt --out models/lane_unet_512x192.onnx
+   ```
+4. **Run time:** the node needs no PyTorch. It uses ONNX Runtime if installed, else OpenCV `cv2.dnn`
+   (about 2x slower). Install ONNX Runtime into its own folder so that ROS's numpy is not changed:
+   ```bash
+   pip3 install --no-deps --target ~/onnxruntime_py onnxruntime   # Humble / Python 3.10: 1.22.1
+   export PYTHONPATH=~/onnxruntime_py:$PYTHONPATH
+   ros2 launch autorace_lane lane_following.launch.py profile:=real detector:=dl drive:=false  # check
+   ```
 
 ## Results
 | Setting | Result |
 |---|---|
-| Detection, sim (100 random poses) | lane found 91 %, centre path error median 2.6 cm / 7.3° |
-| Lane following, sim (11.8 m section) | 0 line crossings from 0.12 m/s (164 s) up to 0.22 m/s with a_lat 0.20 (97 s) |
+| Detection, sim (100 random poses) | lane found 91 %, centre path error median 1.9 cm / 6.3° |
+| Lane following, sim (11.8 m section) | 0 line crossings from 0.12 m/s (160 s) up to 0.22 m/s with a_lat 0.20 (98-104 s) |
 | Lighting robustness, sim | adaptive masks 91–93 % under gain 0.3–0.5, gamma, blur, shadow (fixed HSV: fails at gain 0.3) |
 | Real robot, camera calibration | lane width 0.28 m measured 28.6–28.8 cm in the bird's-eye view |
 | Real robot, camera | 640x480 (image delay 0.07 s instead of 0.5-1.0 s at 800x600), 800x600 calibration ×0.8; camera Saturation 1.5 and ExposureValue -1.0 for stable line colours |
-| Real robot, 0.12 m/s (10 Nov) | 3 laps 99.8 / 103.5 / 101.9 s, no stop |
-| Real robot, faster | v_max 0.14 / a_lat 0.05: 2 laps 82.1 / 84.1 s; v_max 0.16 / a_lat 0.06: 1 lap 75.0 s; no lane loss in both, limited by a wall panel leaning into a sharp bend (lidar safety stop) |
-| Real robot, final demo, 0.16 / 0.06 | 3 laps 73.7 / 75.3 / 77.1 s, no stop, lane never lost, image delay 0.06 s (wall panel held in place) |
+| Part I, real robot, classic 0.22 / 0.12 | 3 laps 46.7 / 45.6 / 46.1 s, no stop (robot top speed); fails at 0.22 / 0.14 and with the ceiling lights off |
 | Part II, U-Net test images | mean IoU 0.783 (classic 0.645); ResNet-34 encoder 0.768 and 1.4× slower, so ResNet-18 |
-| Part II, real robot, U-Net 0.22 / 0.14 (4 Dec) | 3 laps 39.5 / 42.5 / 43.0 s, no stop, lane never lost (bend fixes `offset_span` 2, `curvature_circle` 0.08) |
-| Part II, real robot, classic | 0.22 / 0.12: 43.3 / 45.5 / 45.8 s; fails at 0.14; lights off: fails even at 0.16 / 0.06 (U-Net: 3 laps) |
+| Part II, real robot, U-Net 0.22 / 0.12 | 3 laps 45.4 / 45.8 / 46.2 s, no stop, lane never lost; lights off: 2 laps 46.8 / 46.0 s |
+| Part II, real robot, U-Net 0.22 / 0.14 | 3 laps 39.5 / 42.5 / 43.0 s, but not stable: 3-4 laps, sometimes loses the lane in a bend, often in lap 3; classic fails at 0.14 |
+| Real robot, latency camera → motor command (median) | U-Net 168 ms (camera + Wi-Fi 77, PC 56, follower 26); classic 137 ms (87, 16, 26) |
 
-Details, numbers and figure paths: [docs/REPORT_NOTES.md](docs/REPORT_NOTES.md).
+Demo videos (Google Drive): [Part I, simulation](https://drive.google.com/file/d/1MY2vFH086XrAgTuT6aERW5pnFhE5uTsE/view?usp=sharing) · [Part I, real robot](https://drive.google.com/file/d/1prX30WPB1BeEi3vBvBKSLwvsXxaqN3Kb/view?usp=sharing) · [Part II, U-Net](https://drive.google.com/file/d/1ZVZEI-mvdM-J_5zGfZmue8465nxkN0K-/view?usp=sharing) · [Part II, U-Net, lights off](https://drive.google.com/file/d/1oCef5hCyQRaLavjYZDrtNcuEpXzRZ39K/view?usp=sharing)
+
+Report (PDF): [docs/report/report.pdf](docs/report/report.pdf). Details and numbers:
+[docs/REPORT_NOTES.md](docs/REPORT_NOTES.md).
 
 ## Acknowledgements
 ROBOTIS TurtleBot3 and turtlebot3_autorace (track models, Apache-2.0); the course's Module 5
