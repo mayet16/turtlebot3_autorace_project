@@ -11,6 +11,8 @@ Team: Mayet Bekele Sharew, M. Haroon Khan.
   controller stay the same.
 
 ## Pipeline
+![Pipeline: camera on the robot, over Wi-Fi to the lab PC (bird's-eye view, lane detector, lane follower), commands back to the motors](docs/images/pipeline.png)
+
 ```
 camera ──► bird's-eye view ──► lane detector ──► /lane ──► lane follower ──► /cmd_vel
            (calibrated IPM)    (colour masks or     (centre path,   (pure pursuit,
@@ -28,6 +30,10 @@ camera ──► bird's-eye view ──► lane detector ──► /lane ──�
   `v = min(v_max, √(a_lat/κ), ω_max/|κ|)`, so the robot slows down before a bend. Short lane
   losses are bridged with the remembered path; it stops for anything closer than 0.20 m ahead.
 
+![Part I debug view on the robot: camera image, top view with both lines and the centre path, classic colour masks](docs/images/part1_detection_classic.jpg)
+*Part I on the robot: camera image (red: floor area used), top view with the yellow line (magenta),
+the white line (blue) and the centre path (green), and the classic colour masks.*
+
 ## Layout
 ```
 src/
@@ -35,7 +41,7 @@ src/
   autorace_lane/        camera models, bird's-eye view, lane detector, controller, launch files
   autorace_sim/         AutoRace 2020 track for Gazebo Harmonic (ROS 2 Jazzy), camera presets
   autorace_dl/          Part II: U-Net lane masks (training, ONNX, lane_detector_dl node), evaluation vs Part I
-docs/                   report notes, real-robot guide and lab notes, figures, result summaries
+docs/                   report (PDF), README images, report notes, real-robot guide and lab notes
 datasets/               Part II training data (not in git)
 ```
 
@@ -96,6 +102,7 @@ it by the export). To create it:
    ```
 
 ## Results
+All laps at the robot's top speed, 0.22 m/s; a setting is written `v_max / a_lat`.
 | Setting | Result |
 |---|---|
 | Detection, sim (100 random poses) | lane found 91 %, centre path error median 1.9 cm / 6.3° |
@@ -108,6 +115,36 @@ it by the export). To create it:
 | Part II, real robot, U-Net 0.22 / 0.12 | 3 laps 45.4 / 45.8 / 46.2 s, no stop, lane never lost; lights off: 2 laps 46.8 / 46.0 s |
 | Part II, real robot, U-Net 0.22 / 0.14 | 3 laps 39.5 / 42.5 / 43.0 s, but not stable: 3-4 laps, sometimes loses the lane in a bend, often in lap 3; classic fails at 0.14 |
 | Real robot, latency camera → motor command (median) | U-Net 168 ms (camera + Wi-Fi 77, PC 56, follower 26); classic 137 ms (87, 16, 26) |
+
+
+### Part I: classic detector and lane follower
+| Simulation, 0.22 / 0.20: 0 line crossings | Real robot, 0.22 / 0.12: 46.7 / 45.6 / 46.1 s |
+|---|---|
+| ![Simulated path on the 11.8 m section, coloured by the distance from the lane centre](docs/images/part1_sim_path.png) | ![Part I demo on the robot with the debug view](docs/images/part1_robot_demo.jpg) |
+
+### Part II: U-Net
+![U-Net with a ResNet-18 encoder: encoder, bottleneck, decoder with skip connections](docs/images/unet_architecture.png)
+
+![Training: loss and validation mean IoU over 40 epochs; epoch 22 kept](docs/images/training.png)
+
+**Test images, U-Net vs classic:** mean IoU 0.645 → 0.783 in the bird's-eye view region.
+
+![Test mean IoU, classic vs U-Net, per lighting and region](docs/images/iou_test.png)
+
+![Test images: camera crop, label, classic masks, U-Net masks](docs/images/examples.jpg)
+
+**Lights off, same frames:** the classic detector finds no lane in 28.3 % of the frames, the U-Net in 0 %.
+
+![Lights off at the same place: classic (top) finds no lane, U-Net (bottom) finds both lines](docs/images/lights_off_classic_vs_unet.png)
+
+**U-Net on the robot,** lights on and ceiling lights off:
+
+![U-Net demo frames, lights on and lights off: arena and debug view](docs/images/unet_robot_lights_on_off.jpg)
+
+### Lap times and latency
+![Lap times of the final pipeline: classic vs U-Net, lights on and off, 0.12 and 0.14](docs/images/lap_times.png)
+
+![Latency from the image on the robot to the motor command: U-Net 168 ms, classic 137 ms](docs/images/latency.png)
 
 Demo videos (Google Drive): [Part I, simulation](https://drive.google.com/file/d/1MY2vFH086XrAgTuT6aERW5pnFhE5uTsE/view?usp=sharing) · [Part I, real robot](https://drive.google.com/file/d/1prX30WPB1BeEi3vBvBKSLwvsXxaqN3Kb/view?usp=sharing) · [Part II, U-Net](https://drive.google.com/file/d/1ZVZEI-mvdM-J_5zGfZmue8465nxkN0K-/view?usp=sharing) · [Part II, U-Net, lights off](https://drive.google.com/file/d/1oCef5hCyQRaLavjYZDrtNcuEpXzRZ39K/view?usp=sharing)
 
